@@ -6,6 +6,7 @@ import { useSettings } from './SettingsContext';
 import { usePresets } from './PresetsContext';
 import { audioController } from '../core/audio';
 import { notificationController } from '../core/notifications';
+import { wakeLockController } from '../core/wakeLock';
 
 interface TimerContextType {
   state: TimerState;
@@ -68,9 +69,31 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (state.isRunning) {
       document.title = `${formattedTime} • ${currentPhase.name} | Pace Amigo`;
     } else {
-      document.title = 'Pace Amigo • Minimalist Interval Timer';
+      document.title = 'Pace Amigo';
     }
   }, [state.isRunning, formattedTime, currentPhase.name]);
+
+  // Keep screen awake while timer is actively running (Screen Wake Lock API)
+  useEffect(() => {
+    if (!state.isRunning || state.isCompleted) {
+      void wakeLockController.release();
+      return;
+    }
+
+    void wakeLockController.acquire();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void wakeLockController.acquire();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      void wakeLockController.release();
+    };
+  }, [state.isRunning, state.isCompleted]);
 
   // Main high-precision tick loop with wall-clock drift compensation
   useEffect(() => {

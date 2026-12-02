@@ -5,9 +5,9 @@ export const CURATED_PALETTES: PaletteOption[] = [
     id: 'pace_pulse',
     name: 'Pace Pulse',
     focusColor: '#9123A6', // Signature royal violet
-    breakColor: '#D7195F', // Signature crimson rose
-    accentColor: '#FF2A85',
-    description: 'Signature brand gradient matching the Pace Amigo emblem',
+    breakColor: '#64748B', // Calm neutral slate grey
+    accentColor: '#D7195F',
+    description: 'Signature royal violet focus with calm neutral grey rest',
   },
   {
     id: 'sunset_ember',

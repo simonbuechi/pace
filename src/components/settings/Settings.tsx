@@ -25,8 +25,14 @@ import {
   Rocket,
   Binary,
   Droplet,
+  Smartphone,
+  Download,
+  Share,
+  WifiOff,
+  RefreshCw,
 } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
+import { usePwa } from '../../context/PwaContext';
 import { CURATED_PALETTES } from '../../core/palettes';
 import { APP_SOUNDS } from '../../core/audio';
 import { syncController, type UserProfile } from '../../core/sync';
@@ -55,6 +61,17 @@ export const Settings: React.FC = () => {
   } = useSettings();
 
   const { presets } = usePresets();
+  const {
+    canInstall,
+    isInstalled,
+    isIOS,
+    isOnline,
+    offlineReady,
+    updateAvailable,
+    promptInstall,
+    applyUpdate,
+    checkForUpdates,
+  } = usePwa();
   const [syncUser, setSyncUser] = useState<UserProfile | null>(syncController.getUser());
 
   useEffect(() => {
@@ -70,11 +87,7 @@ export const Settings: React.FC = () => {
       {/* Studio Header & Quick Status Strip */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[var(--color-border-subtle)]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold text-[#9123A6] dark:text-[#D7195F] mb-2">
-            <Sparkles size={13} className="text-[#D7195F]" />
-            <span>STUDIO CONFIGURATION</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Settings & Preferences</h1>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Settings</h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-1">
             Personalize tactile color themes, synthesized audio alerts, and cross-device cloud synchronization.
           </p>
@@ -348,8 +361,10 @@ export const Settings: React.FC = () => {
                 <Wand2 size={18} className="text-[var(--color-focus)]" />
                 <h2 className="font-extrabold text-base">Visualizer Background Animation</h2>
               </div>
-              <span className="text-xs font-bold text-[var(--color-text-muted)] capitalize">
-                {settings.backgroundAnimation || 'breathing'}
+              <span className="text-xs font-bold text-[var(--color-text-muted)]">
+                {settings.backgroundAnimation === 'static_blur'
+                  ? 'Blurred Gradient'
+                  : (settings.backgroundAnimation || 'breathing').replace('_', ' ')}
               </span>
             </div>
 
@@ -365,6 +380,12 @@ export const Settings: React.FC = () => {
                     label: 'None',
                     desc: 'Clean & Static',
                     icon: Ban,
+                  },
+                  {
+                    id: 'static_blur',
+                    label: 'Blurred Gradient',
+                    desc: 'Static soft blurred wash',
+                    icon: Palette,
                   },
                   {
                     id: 'breathing',
@@ -657,6 +678,107 @@ export const Settings: React.FC = () => {
                 <Keyboard size={14} />
                 <span>Web App Shortcuts: <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold">1</code> Quick, <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold">2</code> Routines, <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold">3</code> Settings</span>
               </span>
+            </div>
+          </NeuCard>
+
+          {/* Progressive Web App & Offline Card */}
+          <NeuCard className="p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border-subtle)] gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#9123A6]/10 text-[#9123A6] dark:text-[#FB7185] flex items-center justify-center shrink-0">
+                  <Smartphone size={20} />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base">Install &amp; Offline App</h3>
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    Install Pace Amigo for standalone fullscreen mode and full offline use
+                  </p>
+                </div>
+              </div>
+
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                  !isOnline
+                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                    : isInstalled
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    : offlineReady
+                    ? 'bg-slate-100 dark:bg-slate-800 text-[var(--color-text-muted)]'
+                    : 'bg-slate-100 dark:bg-slate-800 text-[var(--color-text-muted)]'
+                }`}
+              >
+                {!isOnline
+                  ? 'OFFLINE MODE'
+                  : isInstalled
+                  ? 'INSTALLED'
+                  : offlineReady
+                  ? 'OFFLINE READY'
+                  : 'WEB APP'}
+              </span>
+            </div>
+
+            {!isOnline && (
+              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-2.5 text-xs text-amber-700 dark:text-amber-300 font-medium">
+                <WifiOff size={15} className="shrink-0" />
+                <span>You are currently offline. Timers, audio alerts, and saved routines continue to work locally.</span>
+              </div>
+            )}
+
+            {isInstalled ? (
+              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 size={16} />
+                  <span>Pace Amigo is installed and running as an app.</span>
+                </div>
+              </div>
+            ) : canInstall ? (
+              <NeuButton
+                variant="primary"
+                size="md"
+                onClick={() => void promptInstall()}
+                className="w-full py-3 rounded-2xl flex items-center justify-center gap-2 font-bold"
+              >
+                <Download size={17} />
+                <span>Install Pace Amigo</span>
+              </NeuButton>
+            ) : isIOS ? (
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-2 text-xs text-[var(--color-text-muted)]">
+                <div className="font-bold text-[var(--color-text-main)] flex items-center gap-1.5">
+                  <Share size={14} className="text-[#D7195F]" />
+                  <span>Install on iPhone or iPad (Safari)</span>
+                </div>
+                <ol className="list-decimal list-inside space-y-1 leading-relaxed">
+                  <li>Tap the <strong>Share</strong> button in Safari&apos;s toolbar.</li>
+                  <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+                </ol>
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+                Install Pace Amigo anytime from your browser&apos;s address bar or app menu for a native window and offline access.
+              </p>
+            )}
+
+            <div className="flex items-center justify-between pt-1 text-xs text-[var(--color-text-muted)]">
+              <span>Screen stays awake automatically while a timer runs.</span>
+              {updateAvailable ? (
+                <button
+                  type="button"
+                  onClick={applyUpdate}
+                  className="inline-flex items-center gap-1.5 font-bold text-[#D7195F] hover:underline shrink-0"
+                >
+                  <RefreshCw size={13} />
+                  <span>Apply Update</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void checkForUpdates()}
+                  className="inline-flex items-center gap-1.5 font-semibold hover:text-[var(--color-text-main)] transition-colors shrink-0"
+                >
+                  <RefreshCw size={13} />
+                  <span>Check Updates</span>
+                </button>
+              )}
             </div>
           </NeuCard>
         </div>

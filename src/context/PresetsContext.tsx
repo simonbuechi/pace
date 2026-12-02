@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import type { RoutinePreset, RoutineLog } from '../types';
-import { StorageService } from '../core/storage';
+import { DEFAULT_PRESETS, StorageService } from '../core/storage';
 import { syncController } from '../core/sync';
 
 interface PresetsContextType {
@@ -19,7 +19,25 @@ interface PresetsContextType {
 const PresetsContext = createContext<PresetsContextType | null>(null);
 
 export const PresetsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [presets, setPresets] = useState<RoutinePreset[]>(() => StorageService.getPresets());
+  const [presets, setPresets] = useState<RoutinePreset[]>(() => {
+    const stored = StorageService.getPresets();
+    try {
+      const seedKey = 'pace_library_seeded_v3';
+      if (!localStorage.getItem(seedKey)) {
+        const existingIds = new Set(stored.map((p) => p.id));
+        const missingDefaults = DEFAULT_PRESETS.filter((p) => !existingIds.has(p.id));
+        localStorage.setItem(seedKey, '1');
+        if (missingDefaults.length > 0) {
+          const merged = [...stored, ...missingDefaults];
+          StorageService.savePresets(merged);
+          return merged;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return stored;
+  });
   const [logs, setLogs] = useState<RoutineLog[]>(() => StorageService.getRoutineLogs());
 
   const persist = (updated: RoutinePreset[]) => {
@@ -52,6 +70,7 @@ export const PresetsProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...preset,
       id: `preset_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
       name: `${preset.name} (Copy)`,
+      isLibrary: false,
       createdAt: new Date().toISOString(),
     };
     persist([clone, ...presets]);

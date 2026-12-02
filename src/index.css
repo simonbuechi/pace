@@ -17,10 +17,10 @@
   --neu-shadow-inset: inset 0 1px 2px rgba(15, 23, 42, 0.04);
   --neu-shadow-inset-deep: inset 0 2px 4px rgba(15, 23, 42, 0.06);
   
-  --color-focus: #DE5D35;
-  --color-break: #2E798A;
-  --color-accent: #FFB347;
-  --color-glow: rgba(222, 93, 53, 0.15);
+  --color-focus: #9123A6;
+  --color-break: #64748B;
+  --color-accent: #D7195F;
+  --color-glow: rgba(145, 35, 166, 0.15);
 }
 
 .dark {
@@ -46,6 +46,9 @@ body {
   user-select: none;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
   overflow-x: hidden;
 }
 

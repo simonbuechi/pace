@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Flame,
   Coffee,
-  Sparkles,
 } from 'lucide-react';
 import type { RoutinePreset } from '../../types';
 import { usePresets } from '../../context/PresetsContext';
@@ -57,10 +56,6 @@ export const RoutineLogsModal: React.FC<RoutineLogsModalProps> = ({ preset, onCl
         {/* Header */}
         <div className="p-6 pb-4 border-b border-[var(--color-border-subtle)] flex items-start justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-[#9123A6] dark:text-[#D7195F] mb-1.5">
-              <Sparkles size={12} className="text-[#D7195F]" />
-              <span>COMPLETION LOGS</span>
-            </div>
             <h2 className="text-2xl font-extrabold tracking-tight text-[var(--color-text-main)]">
               {preset.name}
             </h2>

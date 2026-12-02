@@ -11,9 +11,12 @@ import {
   X,
   Play,
   Pause,
+  Download,
+  WifiOff,
 } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useTimer } from '../../context/TimerContext';
+import { usePwa } from '../../context/PwaContext';
 
 export type NavTab = 'quick' | 'routines' | 'settings';
 
@@ -26,6 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
   const { settings, updateThemeMode } = useSettings();
   const { state, currentPhase, formattedTime, openVisualizer, pause, resume, toggleFullscreen } =
     useTimer();
+  const { canInstall, isOnline, promptInstall } = usePwa();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -46,8 +50,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
 
   const navItems: { id: NavTab; label: string; shortcut: string; icon: React.ElementType }[] = [
     { id: 'quick', label: 'Quick Start', shortcut: '1', icon: Zap },
-    { id: 'routines', label: 'Routines & Presets', shortcut: '2', icon: Layers },
-    { id: 'settings', label: 'Studio Settings', shortcut: '3', icon: SettingsIcon },
+    { id: 'routines', label: 'Routines', shortcut: '2', icon: Layers },
+    { id: 'settings', label: 'Settings', shortcut: '3', icon: SettingsIcon },
   ];
 
   const isTimerActive = (state.isRunning || state.isPaused) && !state.isCompleted;
@@ -126,6 +130,30 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* Offline Status Badge */}
+            {!isOnline && (
+              <div
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold"
+                title="Running offline — all routines and timer features remain available"
+              >
+                <WifiOff size={14} />
+                <span className="hidden sm:inline">Offline</span>
+              </div>
+            )}
+
+            {/* Subtle Install App Button */}
+            {canInstall && (
+              <button
+                type="button"
+                onClick={() => void promptInstall()}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700/70 text-xs font-bold text-[#9123A6] dark:text-[#FB7185] transition-colors active:scale-95"
+                title="Install Pace Amigo as an app"
+              >
+                <Download size={15} />
+                <span className="hidden sm:inline">Install</span>
+              </button>
             )}
 
             {/* Keyboard Shortcuts Trigger */}

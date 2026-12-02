@@ -7,7 +7,6 @@ import {
   Save,
   ArrowLeft,
   Layers,
-  Sparkles,
   Clock,
   Repeat2,
   Flame,
@@ -160,10 +159,6 @@ export const PresetEditor: React.FC<PresetEditorProps> = ({ initialPreset, onClo
             <span className="hidden sm:inline">Back to Routines</span>
           </button>
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-[#9123A6] dark:text-[#D7195F] mb-1">
-              <Sparkles size={12} className="text-[#D7195F]" />
-              <span>{initialPreset ? 'ROUTINE STUDIO' : 'NEW WORKFLOW BUILDER'}</span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               {initialPreset ? `Edit "${initialPreset.name}"` : 'Create Custom Routine'}
             </h1>

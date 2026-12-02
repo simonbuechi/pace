@@ -42,6 +42,7 @@ export const TimerVisualizer: React.FC = () => {
 
   const animationOptions: { id: BackgroundAnimationId; label: string }[] = [
     { id: 'none', label: 'None' },
+    { id: 'static_blur', label: 'Blurred Gradient' },
     { id: 'breathing', label: 'Breathing Pulse' },
     { id: 'orbs', label: 'Floating Orbs' },
     { id: 'aurora', label: 'Aurora Wave' },
@@ -50,6 +51,10 @@ export const TimerVisualizer: React.FC = () => {
     { id: 'matrix', label: 'Cyber Matrix' },
     { id: 'liquid', label: 'Liquid Morph' },
   ];
+
+  const activeAnimationLabel =
+    animationOptions.find((o) => o.id === (settings.backgroundAnimation || 'breathing'))?.label ||
+    'Breathing Pulse';
 
   // Background color calculation
   let targetBgColor: string;
@@ -173,8 +178,8 @@ export const TimerVisualizer: React.FC = () => {
               title="Change Background Animation"
             >
               <Wand2 size={18} />
-              <span className="hidden md:inline text-xs font-bold capitalize">
-                {settings.backgroundAnimation || 'breathing'}
+              <span className="hidden md:inline text-xs font-bold">
+                {activeAnimationLabel}
               </span>
             </button>
 

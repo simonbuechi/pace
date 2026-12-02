@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { SettingsProvider } from './context/SettingsContext';
 import { PresetsProvider } from './context/PresetsContext';
 import { TimerProvider, useTimer } from './context/TimerContext';
+import { PwaProvider } from './context/PwaContext';
 import { Navbar, type NavTab } from './components/layout/Navbar';
 import { MiniPlayer } from './components/layout/MiniPlayer';
+import { PwaUpdateToast } from './components/layout/PwaUpdateToast';
 import { QuickStart } from './components/timer/QuickStart';
 import { PresetList } from './components/presets/PresetList';
 import { Settings } from './components/settings/Settings';
@@ -29,12 +31,39 @@ const MainShell: React.FC = () => {
   }, [isVisualizerOpen]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--color-surface-base)] text-[var(--color-text-main)] transition-colors duration-300">
+    <div className="relative min-h-screen flex flex-col bg-[var(--color-surface-base)] text-[var(--color-text-main)] transition-colors duration-300 overflow-x-clip">
+      {/* Gentle Blurry Ambient Background for Main UI */}
+      <div
+        className="fixed inset-0 pointer-events-none overflow-hidden z-0"
+        aria-hidden="true"
+      >
+        <div
+          className="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full blur-[120px] opacity-[0.14] dark:opacity-[0.18]"
+          style={{
+            background: 'radial-gradient(circle, var(--color-focus) 0%, transparent 70%)',
+          }}
+        />
+        <div
+          className="absolute top-1/3 -right-32 w-[560px] h-[560px] rounded-full blur-[130px] opacity-[0.11] dark:opacity-[0.14]"
+          style={{
+            background: 'radial-gradient(circle, #D7195F 0%, transparent 70%)',
+          }}
+        />
+        <div
+          className="absolute -bottom-36 left-1/3 w-[500px] h-[500px] rounded-full blur-[130px] opacity-[0.12] dark:opacity-[0.14]"
+          style={{
+            background: 'radial-gradient(circle, var(--color-break) 0%, transparent 70%)',
+          }}
+        />
+      </div>
+
       {/* Top Navbar */}
-      <Navbar activeTab={activeTab} onTabChange={setActiveTab} />
+      <div className="relative z-40">
+        <Navbar activeTab={activeTab} onTabChange={setActiveTab} />
+      </div>
 
       {/* Main Studio Viewport */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         {activeTab === 'quick' && <QuickStart />}
         {activeTab === 'routines' && <PresetList />}
         {activeTab === 'settings' && <Settings />}
@@ -42,6 +71,9 @@ const MainShell: React.FC = () => {
 
       {/* Floating Active Mini-Player */}
       <MiniPlayer />
+
+      {/* Non-intrusive PWA Update Toast */}
+      <PwaUpdateToast />
 
       {/* Immersive Fullscreen Visualizer Modal */}
       {isVisualizerOpen && <TimerVisualizer />}
@@ -51,13 +83,15 @@ const MainShell: React.FC = () => {
 
 export function App() {
   return (
-    <SettingsProvider>
-      <PresetsProvider>
-        <TimerProvider>
-          <MainShell />
-        </TimerProvider>
-      </PresetsProvider>
-    </SettingsProvider>
+    <PwaProvider>
+      <SettingsProvider>
+        <PresetsProvider>
+          <TimerProvider>
+            <MainShell />
+          </TimerProvider>
+        </PresetsProvider>
+      </SettingsProvider>
+    </PwaProvider>
   );
 }
 

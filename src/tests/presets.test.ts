@@ -40,6 +40,24 @@ describe('Routines and Presets', () => {
     expect(tabata.phases[2].name).toContain('Rest');
   });
 
+  it('has BJJ Rolling (5m focus, 1m break, 10x) and Workout (1m focus, 30s break, 3x)', () => {
+    const bjj = DEFAULT_PRESETS.find((p) => p.id === 'default_bjj')!;
+    expect(bjj).toBeDefined();
+    expect(bjj.iterations).toBe(10);
+    expect(bjj.phases[0].durationInSeconds).toBe(300);
+    expect(bjj.phases[1].durationInSeconds).toBe(60);
+
+    const workout = DEFAULT_PRESETS.find((p) => p.id === 'default_workout')!;
+    expect(workout).toBeDefined();
+    expect(workout.iterations).toBe(3);
+    expect(workout.phases[0].durationInSeconds).toBe(60);
+    expect(workout.phases[1].durationInSeconds).toBe(30);
+  });
+
+  it('uses grey as the default break color', () => {
+    expect(CURATED_PALETTES[0].breakColor).toBe('#64748B');
+  });
+
   it('validates curated palettes have focus and break colors', () => {
     expect(CURATED_PALETTES.length).toBe(6);
     CURATED_PALETTES.forEach((p) => {

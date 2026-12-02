@@ -18,6 +18,7 @@ export interface RoutinePreset {
   focusColor?: string;
   breakColor?: string;
   isCustomSequence?: boolean;
+  isLibrary?: boolean;
   createdAt: string;
 }
 
@@ -64,6 +65,7 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 
 export type BackgroundAnimationId =
   | 'none'
+  | 'static_blur'
   | 'breathing'
   | 'orbs'
   | 'aurora'

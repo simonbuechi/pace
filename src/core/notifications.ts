@@ -21,13 +21,38 @@ class NotificationController {
   show(title: string, options?: NotificationOptions): void {
     if (!this.isSupported() || !this.isPermissionGranted()) return;
 
-    try {
-      const n = new Notification(title, {
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
-        ...options,
-      });
+    const mergedOptions: NotificationOptions = {
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: 'pace-amigo-interval',
+      ...options,
+    };
 
+    // Prefer Service Worker notifications (required in Android Chrome standalone PWAs)
+    if (
+      typeof navigator !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      navigator.serviceWorker?.controller
+    ) {
+      navigator.serviceWorker.ready
+        .then((registration) => {
+          if (typeof registration.showNotification === 'function') {
+            return registration.showNotification(title, mergedOptions);
+          }
+          this.showWindowNotification(title, mergedOptions);
+        })
+        .catch(() => {
+          this.showWindowNotification(title, mergedOptions);
+        });
+      return;
+    }
+
+    this.showWindowNotification(title, mergedOptions);
+  }
+
+  private showWindowNotification(title: string, options: NotificationOptions): void {
+    try {
+      const n = new Notification(title, options);
       // Automatically close notification after 6 seconds
       setTimeout(() => n.close(), 6000);
     } catch (e) {

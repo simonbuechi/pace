@@ -101,6 +101,50 @@ export const DEFAULT_PRESETS: RoutinePreset[] = [
       },
     ],
   },
+  {
+    id: 'default_bjj',
+    name: 'BJJ Rolling',
+    description: '10 rounds of 5 min sparring with 1 min recovery breaks.',
+    iterations: 10,
+    isLibrary: true,
+    createdAt: new Date(Date.now() - 240000).toISOString(),
+    phases: [
+      {
+        id: 'bjj_roll',
+        type: 'focus',
+        name: 'Sparring Round',
+        durationInSeconds: 5 * 60,
+      },
+      {
+        id: 'bjj_rest',
+        type: 'shortBreak',
+        name: 'Rest & Switch',
+        durationInSeconds: 1 * 60,
+      },
+    ],
+  },
+  {
+    id: 'default_workout',
+    name: 'Workout',
+    description: '3 rounds of 1 min intense work with 30 sec rest intervals.',
+    iterations: 3,
+    isLibrary: true,
+    createdAt: new Date(Date.now() - 300000).toISOString(),
+    phases: [
+      {
+        id: 'workout_focus',
+        type: 'focus',
+        name: 'Work Set',
+        durationInSeconds: 60,
+      },
+      {
+        id: 'workout_break',
+        type: 'shortBreak',
+        name: 'Rest',
+        durationInSeconds: 30,
+      },
+    ],
+  },
 ];
 
 export const DEFAULT_SETTINGS: UserSettings = {
