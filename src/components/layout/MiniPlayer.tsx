@@ -12,7 +12,11 @@ export const MiniPlayer: React.FC = () => {
   if (!isVisible) return null;
 
   const isFocus = currentPhase.type === 'focus';
-  const playerColor = isFocus ? activeFocusColor : activeBreakColor;
+  const playerColor =
+    currentPhase.color ||
+    (isFocus
+      ? state.preset.focusColor || activeFocusColor
+      : state.preset.breakColor || activeBreakColor);
 
   return (
     <div className="fixed bottom-6 left-4 right-4 max-w-lg mx-auto z-40 animate-in slide-in-from-bottom-5 duration-300">
@@ -32,10 +36,10 @@ export const MiniPlayer: React.FC = () => {
             className="w-10 h-10 rounded-2xl object-cover shrink-0 border border-white/30 shadow-sm"
           />
           <div>
-            <div className="text-[11px] font-extrabold uppercase tracking-widest text-white/80">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
               {currentPhase.name} • Cycle {state.currentIteration}/{state.preset.iterations}
             </div>
-            <div className="text-xl font-black font-mono-numbers tracking-tight">
+            <div className="text-xl font-semibold font-mono-numbers tracking-tight">
               {formattedTime}
             </div>
           </div>

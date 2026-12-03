@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import type { RoutinePreset, RoutineLog } from '../types';
 import { DEFAULT_PRESETS, StorageService } from '../core/storage';
-import { syncController } from '../core/sync';
 
 interface PresetsContextType {
   presets: RoutinePreset[];
@@ -22,16 +21,20 @@ export const PresetsProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [presets, setPresets] = useState<RoutinePreset[]>(() => {
     const stored = StorageService.getPresets();
     try {
-      const seedKey = 'pace_library_seeded_v3';
+      const seedKey = 'pace_library_seeded_v4';
       if (!localStorage.getItem(seedKey)) {
-        const existingIds = new Set(stored.map((p) => p.id));
+        const removedLibraryIds = new Set([
+          'default_ultradian',
+          'default_tabata',
+          'default_quick_stretch',
+        ]);
+        const cleaned = stored.filter((p) => !removedLibraryIds.has(p.id));
+        const existingIds = new Set(cleaned.map((p) => p.id));
         const missingDefaults = DEFAULT_PRESETS.filter((p) => !existingIds.has(p.id));
+        const merged = [...cleaned, ...missingDefaults];
         localStorage.setItem(seedKey, '1');
-        if (missingDefaults.length > 0) {
-          const merged = [...stored, ...missingDefaults];
-          StorageService.savePresets(merged);
-          return merged;
-        }
+        StorageService.savePresets(merged);
+        return merged;
       }
     } catch {
       // Ignore storage errors
@@ -43,7 +46,6 @@ export const PresetsProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const persist = (updated: RoutinePreset[]) => {
     setPresets(updated);
     StorageService.savePresets(updated);
-    syncController.triggerSync();
   };
 
   const savePreset = (preset: RoutinePreset) => {

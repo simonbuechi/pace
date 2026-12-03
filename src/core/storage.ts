@@ -12,6 +12,7 @@ export const DEFAULT_PRESETS: RoutinePreset[] = [
     name: 'Classic Pomodoro',
     description: '25 min focus followed by 5 min restful recovery.',
     iterations: 4,
+    isLibrary: true,
     createdAt: new Date().toISOString(),
     phases: [
       {
@@ -25,79 +26,6 @@ export const DEFAULT_PRESETS: RoutinePreset[] = [
         type: 'shortBreak',
         name: 'Short Break',
         durationInSeconds: 5 * 60,
-      },
-    ],
-  },
-  {
-    id: 'default_ultradian',
-    name: 'Ultradian Deep Work',
-    description: '90 min deep cognitive session with 20 min decompression.',
-    iterations: 2,
-    createdAt: new Date(Date.now() - 60000).toISOString(),
-    phases: [
-      {
-        id: 'ultra_focus',
-        type: 'focus',
-        name: 'Deep Flow',
-        durationInSeconds: 90 * 60,
-      },
-      {
-        id: 'ultra_break',
-        type: 'longBreak',
-        name: 'Restorative Break',
-        durationInSeconds: 20 * 60,
-      },
-    ],
-  },
-  {
-    id: 'default_tabata',
-    name: 'Tabata High Intensity',
-    description: '8 rounds: 10s warmup prep, 20s maximum effort, 10s recovery.',
-    iterations: 8,
-    isCustomSequence: true,
-    createdAt: new Date(Date.now() - 120000).toISOString(),
-    phases: [
-      {
-        id: 'tabata_prep',
-        type: 'custom',
-        name: 'Warmup / Prep',
-        durationInSeconds: 10,
-        color: '#F4A261',
-      },
-      {
-        id: 'tabata_sprint',
-        type: 'focus',
-        name: 'Sprint / Push',
-        durationInSeconds: 20,
-        color: '#E63946',
-      },
-      {
-        id: 'tabata_rest',
-        type: 'shortBreak',
-        name: 'Recovery Rest',
-        durationInSeconds: 10,
-        color: '#2A9D8F',
-      },
-    ],
-  },
-  {
-    id: 'default_quick_stretch',
-    name: 'Desk Reset & Stretch',
-    description: 'Short 7-minute posture recharge and eye relaxation.',
-    iterations: 3,
-    createdAt: new Date(Date.now() - 180000).toISOString(),
-    phases: [
-      {
-        id: 'stretch_work',
-        type: 'focus',
-        name: 'Active Reset',
-        durationInSeconds: 7 * 60,
-      },
-      {
-        id: 'stretch_rest',
-        type: 'shortBreak',
-        name: 'Hydrate & Breathe',
-        durationInSeconds: 2 * 60,
       },
     ],
   },
@@ -152,10 +80,54 @@ export const DEFAULT_SETTINGS: UserSettings = {
   selectedPaletteId: 'pace_pulse',
   focusSoundId: 'beep',
   breakSoundId: 'temple_bell',
+  focusSoundRepeat: 1,
+  breakSoundRepeat: 1,
+  focusCountdownEnabled: false,
+  focusCountdownSeconds: 3,
+  breakCountdownEnabled: false,
+  breakCountdownSeconds: 3,
+  warmupEnabled: false,
+  warmupDurationSeconds: 60,
+  cooldownEnabled: false,
+  cooldownDurationSeconds: 60,
   soundEnabled: true,
   soundVolume: 0.85,
   notificationsEnabled: true,
   backgroundAnimation: 'breathing',
+};
+
+const MAX_ROUTINE_LOGS = 500;
+
+const isValidPreset = (item: unknown): item is RoutinePreset => {
+  if (!item || typeof item !== 'object') return false;
+  const p = item as Partial<RoutinePreset>;
+  return (
+    typeof p.id === 'string' &&
+    typeof p.name === 'string' &&
+    typeof p.iterations === 'number' &&
+    p.iterations >= 1 &&
+    Array.isArray(p.phases) &&
+    p.phases.length > 0 &&
+    p.phases.every(
+      (ph) =>
+        ph &&
+        typeof ph === 'object' &&
+        typeof ph.id === 'string' &&
+        typeof ph.durationInSeconds === 'number' &&
+        ph.durationInSeconds > 0
+    )
+  );
+};
+
+const isValidLog = (item: unknown): item is RoutineLog => {
+  if (!item || typeof item !== 'object') return false;
+  const l = item as Partial<RoutineLog>;
+  return (
+    typeof l.id === 'string' &&
+    typeof l.presetId === 'string' &&
+    typeof l.completedAt === 'string' &&
+    typeof l.totalDurationInSeconds === 'number'
+  );
 };
 
 export class StorageService {
@@ -166,7 +138,12 @@ export class StorageService {
         this.savePresets(DEFAULT_PRESETS);
         return DEFAULT_PRESETS;
       }
-      return JSON.parse(data) as RoutinePreset[];
+      const parsed: unknown = JSON.parse(data);
+      if (!Array.isArray(parsed)) {
+        return DEFAULT_PRESETS;
+      }
+      const valid = parsed.filter(isValidPreset);
+      return valid.length > 0 || parsed.length === 0 ? valid : DEFAULT_PRESETS;
     } catch {
       return DEFAULT_PRESETS;
     }
@@ -204,7 +181,10 @@ export class StorageService {
   static getRoutineLogs(): RoutineLog[] {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.LOGS);
-      return data ? (JSON.parse(data) as RoutineLog[]) : [];
+      if (!data) return [];
+      const parsed: unknown = JSON.parse(data);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(isValidLog);
     } catch {
       return [];
     }
@@ -214,7 +194,7 @@ export class StorageService {
     try {
       const logs = this.getRoutineLogs();
       logs.unshift(log);
-      localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs.slice(0, 500)));
+      localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs.slice(0, MAX_ROUTINE_LOGS)));
     } catch (e) {
       console.warn('Storage saveRoutineLog error:', e);
     }

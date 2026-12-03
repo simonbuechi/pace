@@ -40,11 +40,15 @@ function pwaServiceWorkerPlugin(): Plugin {
         ...emittedAssets,
       ];
 
-      const versionHash = crypto
-        .createHash('sha256')
-        .update(precacheList.join('|'))
-        .digest('hex')
-        .slice(0, 12);
+      const hasher = crypto.createHash('sha256');
+      for (const urlPath of precacheList) {
+        hasher.update(urlPath);
+        const diskPath = path.join(distDir, urlPath === '/' ? 'index.html' : urlPath.slice(1));
+        if (fs.existsSync(diskPath) && fs.statSync(diskPath).isFile()) {
+          hasher.update(fs.readFileSync(diskPath));
+        }
+      }
+      const versionHash = hasher.digest('hex').slice(0, 12);
 
       let swContent = fs.readFileSync(swPath, 'utf-8');
       swContent = swContent.replace('__PACE_CACHE_VERSION__', versionHash);

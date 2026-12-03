@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   History,
@@ -23,6 +23,15 @@ interface RoutineLogsModalProps {
 export const RoutineLogsModal: React.FC<RoutineLogsModalProps> = ({ preset, onClose }) => {
   const { getLogsForPreset, deleteRoutineLog, clearLogsForPreset } = usePresets();
   const { activeFocusColor, activeBreakColor } = useSettings();
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [onClose]);
 
   const presetLogs = getLogsForPreset(preset.id);
 
@@ -50,13 +59,22 @@ export const RoutineLogsModal: React.FC<RoutineLogsModalProps> = ({ preset, onCl
   const totalFocusSeconds = presetLogs.reduce((acc, l) => acc + l.focusDurationInSeconds, 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fadeIn">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${preset.name} completion logs`}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn"
+    >
       {/* Modal Dialog Card */}
-      <div className="w-full max-w-2xl rounded-3xl neu-raised bg-[var(--color-surface-card)] border border-white/20 dark:border-white/5 overflow-hidden shadow-xl shadow-black/15 flex flex-col max-h-[85vh]">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl rounded-3xl neu-raised bg-[var(--color-surface-card)] border border-[var(--color-border-subtle)] overflow-hidden shadow-xl shadow-black/15 flex flex-col max-h-[85vh]"
+      >
         {/* Header */}
         <div className="p-6 pb-4 border-b border-[var(--color-border-subtle)] flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-[var(--color-text-main)]">
+            <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text-main)]">
               {preset.name}
             </h2>
             <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
@@ -68,6 +86,7 @@ export const RoutineLogsModal: React.FC<RoutineLogsModalProps> = ({ preset, onCl
             onClick={onClose}
             className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] transition-colors shrink-0"
             title="Close"
+            aria-label="Close logs modal"
           >
             <X size={18} />
           </button>
@@ -77,28 +96,28 @@ export const RoutineLogsModal: React.FC<RoutineLogsModalProps> = ({ preset, onCl
         {presetLogs.length > 0 && (
           <div className="px-6 py-4 bg-black/5 dark:bg-white/5 border-b border-[var(--color-border-subtle)] grid grid-cols-3 gap-3">
             <div className="text-center">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--color-text-muted)] block">
                 Total Runs
               </span>
-              <span className="text-lg font-black font-mono-numbers text-[var(--color-text-main)]">
+              <span className="text-base font-semibold font-mono-numbers text-[var(--color-text-main)]">
                 {presetLogs.length} {presetLogs.length === 1 ? 'session' : 'sessions'}
               </span>
             </div>
 
             <div className="text-center border-x border-[var(--color-border-subtle)]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--color-text-muted)] block">
                 Total Completed
               </span>
-              <span className="text-lg font-black font-mono-numbers text-[#D7195F]">
+              <span className="text-base font-semibold font-mono-numbers text-[var(--color-text-main)]">
                 {formatDuration(totalTimeSeconds)}
               </span>
             </div>
 
             <div className="text-center">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--color-text-muted)] block">
                 Focus Time
               </span>
-              <span className="text-lg font-black font-mono-numbers text-emerald-600 dark:text-emerald-400">
+              <span className="text-base font-semibold font-mono-numbers text-emerald-600 dark:text-emerald-400">
                 {formatDuration(totalFocusSeconds)}
               </span>
             </div>
@@ -184,17 +203,36 @@ export const RoutineLogsModal: React.FC<RoutineLogsModalProps> = ({ preset, onCl
         {/* Modal Footer */}
         <div className="p-4 px-6 border-t border-[var(--color-border-subtle)] flex items-center justify-between gap-3">
           {presetLogs.length > 0 ? (
-            <button
-              onClick={() => {
-                if (confirm(`Clear all ${presetLogs.length} logs for "${preset.name}"?`)) {
-                  clearLogsForPreset(preset.id);
-                }
-              }}
-              className="text-xs font-bold text-rose-500 hover:underline flex items-center gap-1.5"
-            >
-              <Trash2 size={13} />
-              <span>Clear Routine History</span>
-            </button>
+            confirmClear ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearLogsForPreset(preset.id);
+                    setConfirmClear(false);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-medium hover:bg-rose-600 transition-colors"
+                >
+                  Confirm Clear ({presetLogs.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  className="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-main)]"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                className="text-xs font-medium text-rose-500 hover:underline flex items-center gap-1.5"
+              >
+                <Trash2 size={13} />
+                <span>Clear Routine History</span>
+              </button>
+            )
           ) : (
             <div />
           )}

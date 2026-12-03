@@ -38,19 +38,19 @@ const MainShell: React.FC = () => {
         aria-hidden="true"
       >
         <div
-          className="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full blur-[120px] opacity-[0.14] dark:opacity-[0.18]"
+          className="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full blur-[130px] opacity-[0.07] dark:opacity-[0.1]"
           style={{
             background: 'radial-gradient(circle, var(--color-focus) 0%, transparent 70%)',
           }}
         />
         <div
-          className="absolute top-1/3 -right-32 w-[560px] h-[560px] rounded-full blur-[130px] opacity-[0.11] dark:opacity-[0.14]"
+          className="absolute top-1/3 -right-32 w-[560px] h-[560px] rounded-full blur-[140px] opacity-[0.06] dark:opacity-[0.08]"
           style={{
             background: 'radial-gradient(circle, #D7195F 0%, transparent 70%)',
           }}
         />
         <div
-          className="absolute -bottom-36 left-1/3 w-[500px] h-[500px] rounded-full blur-[130px] opacity-[0.12] dark:opacity-[0.14]"
+          className="absolute -bottom-36 left-1/3 w-[500px] h-[500px] rounded-full blur-[140px] opacity-[0.08] dark:opacity-[0.1]"
           style={{
             background: 'radial-gradient(circle, var(--color-break) 0%, transparent 70%)',
           }}

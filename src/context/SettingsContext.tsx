@@ -13,13 +13,21 @@ interface SettingsContextType {
   updateThemeMode: (mode: ThemeMode) => void;
   updatePalette: (paletteId: string) => void;
   updateCustomColors: (focusColor?: string, breakColor?: string) => void;
+  resetCustomColors: () => void;
   updateFocusSound: (soundId: SoundId) => void;
   updateBreakSound: (soundId: SoundId) => void;
+  updateFocusSoundRepeat: (repeat: number) => void;
+  updateBreakSoundRepeat: (repeat: number) => void;
+  updateFocusCountdown: (enabled: boolean, seconds?: number) => void;
+  updateBreakCountdown: (enabled: boolean, seconds?: number) => void;
+  updateWarmup: (enabled: boolean, durationSeconds?: number) => void;
+  updateCooldown: (enabled: boolean, durationSeconds?: number) => void;
   toggleSound: (enabled: boolean) => void;
   updateVolume: (volume: number) => void;
   toggleNotifications: (enabled: boolean) => Promise<boolean>;
   updateBackgroundAnimation: (animation: BackgroundAnimationId) => void;
-  previewSound: (soundId: SoundId) => void;
+  previewSound: (soundId: SoundId, repeat?: number) => void;
+  previewCountdownBeep: () => void;
 }
 
 const SettingsContext = createContext<SettingsContextType | null>(null);
@@ -81,12 +89,79 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
+  const resetCustomColors = () => {
+    save({
+      ...settings,
+      selectedPaletteId: DEFAULT_PALETTE.id,
+      customFocusColor: undefined,
+      customBreakColor: undefined,
+    });
+  };
+
   const updateFocusSound = (soundId: SoundId) => {
     save({ ...settings, focusSoundId: soundId });
   };
 
   const updateBreakSound = (soundId: SoundId) => {
     save({ ...settings, breakSoundId: soundId });
+  };
+
+  const updateFocusSoundRepeat = (repeat: number) => {
+    const clamped = Math.max(1, Math.min(5, Math.round(repeat)));
+    save({ ...settings, focusSoundRepeat: clamped });
+  };
+
+  const updateBreakSoundRepeat = (repeat: number) => {
+    const clamped = Math.max(1, Math.min(5, Math.round(repeat)));
+    save({ ...settings, breakSoundRepeat: clamped });
+  };
+
+  const updateFocusCountdown = (enabled: boolean, seconds?: number) => {
+    const nextSeconds =
+      seconds !== undefined
+        ? Math.max(1, Math.min(60, Math.round(seconds)))
+        : settings.focusCountdownSeconds;
+    save({
+      ...settings,
+      focusCountdownEnabled: enabled,
+      focusCountdownSeconds: nextSeconds,
+    });
+  };
+
+  const updateBreakCountdown = (enabled: boolean, seconds?: number) => {
+    const nextSeconds =
+      seconds !== undefined
+        ? Math.max(1, Math.min(60, Math.round(seconds)))
+        : settings.breakCountdownSeconds;
+    save({
+      ...settings,
+      breakCountdownEnabled: enabled,
+      breakCountdownSeconds: nextSeconds,
+    });
+  };
+
+  const updateWarmup = (enabled: boolean, durationSeconds?: number) => {
+    const nextDuration =
+      durationSeconds !== undefined
+        ? Math.max(5, Math.min(3600, Math.round(durationSeconds)))
+        : settings.warmupDurationSeconds;
+    save({
+      ...settings,
+      warmupEnabled: enabled,
+      warmupDurationSeconds: nextDuration,
+    });
+  };
+
+  const updateCooldown = (enabled: boolean, durationSeconds?: number) => {
+    const nextDuration =
+      durationSeconds !== undefined
+        ? Math.max(5, Math.min(3600, Math.round(durationSeconds)))
+        : settings.cooldownDurationSeconds;
+    save({
+      ...settings,
+      cooldownEnabled: enabled,
+      cooldownDurationSeconds: nextDuration,
+    });
   };
 
   const toggleSound = (enabled: boolean) => {
@@ -113,8 +188,12 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     save({ ...settings, backgroundAnimation: animation });
   };
 
-  const previewSound = (soundId: SoundId) => {
-    audioController.playSound(soundId, settings.soundVolume);
+  const previewSound = (soundId: SoundId, repeat = 1) => {
+    audioController.playSound(soundId, settings.soundVolume, repeat);
+  };
+
+  const previewCountdownBeep = () => {
+    audioController.playCountdownBeep(settings.soundVolume);
   };
 
   return (
@@ -127,13 +206,21 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateThemeMode,
         updatePalette,
         updateCustomColors,
+        resetCustomColors,
         updateFocusSound,
         updateBreakSound,
+        updateFocusSoundRepeat,
+        updateBreakSoundRepeat,
+        updateFocusCountdown,
+        updateBreakCountdown,
+        updateWarmup,
+        updateCooldown,
         toggleSound,
         updateVolume,
         toggleNotifications,
         updateBackgroundAnimation,
         previewSound,
+        previewCountdownBeep,
       }}
     >
       {children}

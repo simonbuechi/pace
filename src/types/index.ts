@@ -17,6 +17,19 @@ export interface RoutinePreset {
   phases: IntervalPhase[];
   focusColor?: string;
   breakColor?: string;
+  backgroundAnimation?: BackgroundAnimationId;
+  focusSoundId?: SoundId;
+  breakSoundId?: SoundId;
+  focusSoundRepeat?: number;
+  breakSoundRepeat?: number;
+  warmupEnabled?: boolean;
+  warmupDurationSeconds?: number;
+  cooldownEnabled?: boolean;
+  cooldownDurationSeconds?: number;
+  focusCountdownEnabled?: boolean;
+  focusCountdownSeconds?: number;
+  breakCountdownEnabled?: boolean;
+  breakCountdownSeconds?: number;
   isCustomSequence?: boolean;
   isLibrary?: boolean;
   createdAt: string;
@@ -33,8 +46,11 @@ export interface RoutineLog {
   breakDurationInSeconds: number;
 }
 
+export type TimerStage = 'warmup' | 'main' | 'cooldown';
+
 export interface TimerState {
   preset: RoutinePreset;
+  stage: TimerStage;
   currentIteration: number; // 1-indexed
   currentPhaseIndex: number; // 0-indexed
   remainingSeconds: number;
@@ -66,13 +82,11 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 export type BackgroundAnimationId =
   | 'none'
   | 'static_blur'
+  | 'aurora'
   | 'breathing'
   | 'orbs'
-  | 'aurora'
-  | 'stars'
-  | 'warp'
-  | 'matrix'
-  | 'liquid';
+  | 'liquid'
+  | 'stars';
 
 export interface BackgroundAnimationOption {
   id: BackgroundAnimationId;
@@ -87,6 +101,16 @@ export interface UserSettings {
   customBreakColor?: string;
   focusSoundId: SoundId;
   breakSoundId: SoundId;
+  focusSoundRepeat: number; // 1 to 5
+  breakSoundRepeat: number; // 1 to 5
+  focusCountdownEnabled: boolean;
+  focusCountdownSeconds: number; // 1 to 60
+  breakCountdownEnabled: boolean;
+  breakCountdownSeconds: number; // 1 to 60
+  warmupEnabled: boolean;
+  warmupDurationSeconds: number; // 5 to 3600
+  cooldownEnabled: boolean;
+  cooldownDurationSeconds: number; // 5 to 3600
   soundEnabled: boolean;
   soundVolume: number; // 0.0 to 1.0
   notificationsEnabled: boolean;

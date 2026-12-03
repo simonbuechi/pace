@@ -25,7 +25,9 @@ class AudioController {
     if (typeof window === 'undefined') return null;
 
     if (!this.ctx) {
-      const AudioCtxClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtxClass =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtxClass) {
         this.ctx = new AudioCtxClass();
       }
@@ -41,11 +43,11 @@ class AudioController {
   /**
    * Standard Beep: Dual-tone chime (880Hz -> 1320Hz)
    */
-  playStandardBeep(volume = 0.85): void {
+  playStandardBeep(volume = 0.85, startOffset = 0): void {
     const ctx = this.getAudioContext();
     if (!ctx) return;
 
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + startOffset;
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(volume * 0.4, now);
     masterGain.connect(ctx.destination);
@@ -84,11 +86,11 @@ class AudioController {
   /**
    * Temple Bell: 528Hz Solfeggio fundamental with additive harmonics & natural exponential decay
    */
-  playTempleBell(volume = 0.85): void {
+  playTempleBell(volume = 0.85, startOffset = 0): void {
     const ctx = this.getAudioContext();
     if (!ctx) return;
 
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + startOffset;
     const duration = 2.2;
 
     const masterGain = ctx.createGain();
@@ -117,10 +119,10 @@ class AudioController {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now);
 
-      // Fast attack (3ms), exponential decay
+      // Fast attack (6ms), exponential decay
       g.gain.setValueAtTime(0, now);
       g.gain.linearRampToValueAtTime(gain, now + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + (duration / decayRate));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + duration / decayRate);
 
       osc.connect(g);
       g.connect(masterGain);
@@ -133,11 +135,11 @@ class AudioController {
   /**
    * Digital Pulse: Fast modern 3-pulse frequency chirp
    */
-  playDigitalPulse(volume = 0.85): void {
+  playDigitalPulse(volume = 0.85, startOffset = 0): void {
     const ctx = this.getAudioContext();
     if (!ctx) return;
 
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + startOffset;
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(volume * 0.45, now);
     masterGain.connect(ctx.destination);
@@ -167,20 +169,51 @@ class AudioController {
   }
 
   /**
-   * Router to play by soundId
+   * Short, crisp countdown beep played during the final N seconds of an interval
    */
-  playSound(id: SoundId, volume = 0.85): void {
-    switch (id) {
-      case 'temple_bell':
-        this.playTempleBell(volume);
-        break;
-      case 'digital_pulse':
-        this.playDigitalPulse(volume);
-        break;
-      case 'beep':
-      default:
-        this.playStandardBeep(volume);
-        break;
+  playCountdownBeep(volume = 0.85): void {
+    const ctx = this.getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1046.5, now); // Clean C6 tick
+
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(volume * 0.3, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+
+  /**
+   * Router to play by soundId with optional repetition (1-5 times)
+   */
+  playSound(id: SoundId, volume = 0.85, repeat = 1): void {
+    const count = Math.max(1, Math.min(5, Math.round(repeat)));
+    const spacing = id === 'temple_bell' ? 1.1 : id === 'digital_pulse' ? 0.48 : 0.55;
+
+    for (let i = 0; i < count; i++) {
+      const offset = i * spacing;
+      switch (id) {
+        case 'temple_bell':
+          this.playTempleBell(volume, offset);
+          break;
+        case 'digital_pulse':
+          this.playDigitalPulse(volume, offset);
+          break;
+        case 'beep':
+        default:
+          this.playStandardBeep(volume, offset);
+          break;
+      }
     }
   }
 }

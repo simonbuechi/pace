@@ -17,6 +17,7 @@ import {
 import { useTimer } from '../../context/TimerContext';
 import { useSettings } from '../../context/SettingsContext';
 import { TimerBackgroundAnimation } from './TimerBackgroundAnimation';
+import { BACKGROUND_OPTIONS, getBackgroundLabel } from '../../core/backgrounds';
 import type { BackgroundAnimationId } from '../../types';
 
 export const TimerVisualizer: React.FC = () => {
@@ -39,33 +40,35 @@ export const TimerVisualizer: React.FC = () => {
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showAnimationMenu, setShowAnimationMenu] = useState(false);
+  const [sessionAnimationOverride, setSessionAnimationOverride] =
+    useState<BackgroundAnimationId | null>(null);
 
-  const animationOptions: { id: BackgroundAnimationId; label: string }[] = [
-    { id: 'none', label: 'None' },
-    { id: 'static_blur', label: 'Blurred Gradient' },
-    { id: 'breathing', label: 'Breathing Pulse' },
-    { id: 'orbs', label: 'Floating Orbs' },
-    { id: 'aurora', label: 'Aurora Wave' },
-    { id: 'stars', label: 'Cosmic Stars' },
-    { id: 'warp', label: 'Hyperspace Warp' },
-    { id: 'matrix', label: 'Cyber Matrix' },
-    { id: 'liquid', label: 'Liquid Morph' },
-  ];
+  // Reset per-session animation override whenever a different routine is loaded
+  useEffect(() => {
+    setSessionAnimationOverride(null);
+  }, [state.preset.id]);
 
-  const activeAnimationLabel =
-    animationOptions.find((o) => o.id === (settings.backgroundAnimation || 'breathing'))?.label ||
-    'Breathing Pulse';
+  const activeAnimation: BackgroundAnimationId =
+    sessionAnimationOverride ??
+    state.preset.backgroundAnimation ??
+    settings.backgroundAnimation ??
+    'aurora';
 
-  // Background color calculation
+  const activeAnimationLabel = getBackgroundLabel(activeAnimation);
+
+  // Background color calculation (per-phase > per-routine > global settings)
+  const routineFocusColor = state.preset.focusColor || activeFocusColor;
+  const routineBreakColor = state.preset.breakColor || activeBreakColor;
+
   let targetBgColor: string;
   if (state.isCompleted) {
     targetBgColor = '#1E293B'; // Slate completed
   } else if (currentPhase.color) {
     targetBgColor = currentPhase.color;
   } else if (currentPhase.type === 'focus') {
-    targetBgColor = activeFocusColor;
+    targetBgColor = routineFocusColor;
   } else {
-    targetBgColor = activeBreakColor;
+    targetBgColor = routineBreakColor;
   }
 
   // Keyboard shortcuts listener
@@ -146,7 +149,7 @@ export const TimerVisualizer: React.FC = () => {
 
       {/* Dynamic Background Animation */}
       <TimerBackgroundAnimation
-        animation={settings.backgroundAnimation || 'breathing'}
+        animation={activeAnimation}
         isRunning={state.isRunning && !state.isCompleted}
         baseColor={targetBgColor}
       />
@@ -191,12 +194,13 @@ export const TimerVisualizer: React.FC = () => {
                 <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white/50 border-b border-white/10 mb-1">
                   Animation Style
                 </div>
-                {animationOptions.map((opt) => {
-                  const active = (settings.backgroundAnimation || 'breathing') === opt.id;
+                {BACKGROUND_OPTIONS.map((opt) => {
+                  const active = activeAnimation === opt.id;
                   return (
                     <button
                       key={opt.id}
                       onClick={() => {
+                        setSessionAnimationOverride(opt.id);
                         updateBackgroundAnimation(opt.id);
                         setShowAnimationMenu(false);
                       }}
@@ -302,7 +306,11 @@ export const TimerVisualizer: React.FC = () => {
           })}
         </div>
         <span className="text-xs font-semibold text-white/70 mt-2">
-          Cycle {state.currentIteration} of {state.preset.iterations}
+          {state.stage === 'warmup'
+            ? 'Warm-up • Up next: Cycle 1'
+            : state.stage === 'cooldown'
+            ? 'Cool-down • Final Phase'
+            : `Cycle ${state.currentIteration} of ${state.preset.iterations}`}
         </span>
       </div>
 

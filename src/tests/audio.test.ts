@@ -62,4 +62,19 @@ describe('AudioController Web Audio Synthesizer', () => {
     expect(() => audioController.playSound('temple_bell')).not.toThrow();
     expect(() => audioController.playSound('digital_pulse')).not.toThrow();
   });
+
+  it('repeats playSound between 1 and 5 times and clamps out-of-range counts', () => {
+    const beepSpy = vi.spyOn(audioController, 'playStandardBeep');
+    audioController.playSound('beep', 0.8, 3);
+    expect(beepSpy).toHaveBeenCalledTimes(3);
+
+    beepSpy.mockClear();
+    audioController.playSound('beep', 0.8, 10);
+    expect(beepSpy).toHaveBeenCalledTimes(5);
+    beepSpy.mockRestore();
+  });
+
+  it('plays short countdown beep without errors', () => {
+    expect(() => audioController.playCountdownBeep(0.8)).not.toThrow();
+  });
 });

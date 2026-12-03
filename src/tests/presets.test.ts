@@ -5,7 +5,7 @@ import { APP_SOUNDS } from '../core/audio';
 
 describe('Routines and Presets', () => {
   it('loads valid default presets with non-empty phases', () => {
-    expect(DEFAULT_PRESETS.length).toBeGreaterThanOrEqual(4);
+    expect(DEFAULT_PRESETS).toHaveLength(3);
 
     DEFAULT_PRESETS.forEach((preset) => {
       expect(preset.id).toBeDefined();
@@ -28,16 +28,6 @@ describe('Routines and Presets', () => {
 
     const totalSeconds = perIteration * pomo.iterations;
     expect(totalSeconds).toBe(7200);
-  });
-
-  it('has Tabata with 3 phases and 8 iterations', () => {
-    const tabata = DEFAULT_PRESETS.find((p) => p.id === 'default_tabata')!;
-    expect(tabata).toBeDefined();
-    expect(tabata.iterations).toBe(8);
-    expect(tabata.phases.length).toBe(3);
-    expect(tabata.phases[0].name).toContain('Warmup');
-    expect(tabata.phases[1].name).toContain('Sprint');
-    expect(tabata.phases[2].name).toContain('Rest');
   });
 
   it('has BJJ Rolling (5m focus, 1m break, 10x) and Workout (1m focus, 30s break, 3x)', () => {

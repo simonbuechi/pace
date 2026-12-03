@@ -72,29 +72,31 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
             />
 
             <div>
-              <span className="font-extrabold text-xl tracking-tight leading-none">
-                Pace <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#9123A6] to-[#D7195F]">Amigo</span>
+              <span className="font-semibold text-base sm:text-lg tracking-tight leading-none text-[var(--color-text-main)] hidden xs:inline sm:inline">
+                Pace Amigo
               </span>
             </div>
           </div>
 
-          {/* Desktop Navigation Tabs (Calm Segmented Control) */}
-          <nav className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
+          {/* Navigation Tabs (Compact icons on narrow mobile, full labels on sm+) */}
+          <nav className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100/90 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/50">
             {navItems.map(({ id, label, shortcut, icon: Icon }) => {
               const isActive = activeTab === id;
               return (
                 <button
                   key={id}
                   onClick={() => onTabChange(id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all relative ${
+                  title={label}
+                  aria-label={label}
+                  className={`flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-medium transition-all relative ${
                     isActive
-                      ? 'bg-white dark:bg-slate-700 text-[#D7195F] dark:text-[#FB7185] shadow-sm'
+                      ? 'bg-white dark:bg-slate-700 text-[var(--color-text-main)] shadow-sm'
                       : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-main)]'
                   }`}
                 >
-                  <Icon size={15} />
-                  <span>{label}</span>
-                  <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded text-[10px] font-bold opacity-50 bg-black/5 dark:bg-white/10">
+                  <Icon size={15} className={isActive ? 'opacity-90' : 'opacity-70'} />
+                  <span className="hidden sm:inline">{label}</span>
+                  <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded text-[10px] font-medium opacity-45 bg-black/5 dark:bg-white/10">
                     {shortcut}
                   </kbd>
                 </button>
@@ -148,10 +150,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
               <button
                 type="button"
                 onClick={() => void promptInstall()}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700/70 text-xs font-bold text-[#9123A6] dark:text-[#FB7185] transition-colors active:scale-95"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700/70 text-xs font-medium text-[var(--color-text-main)] transition-colors active:scale-95"
                 title="Install Pace Amigo as an app"
               >
-                <Download size={15} />
+                <Download size={14} />
                 <span className="hidden sm:inline">Install</span>
               </button>
             )}
@@ -188,12 +190,21 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
 
       {/* Keyboard Shortcuts Modal */}
       {showShortcuts && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md p-6 rounded-3xl neu-raised bg-[var(--color-surface-card)] border border-[var(--color-border-subtle)] space-y-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Desktop Shortcuts"
+          onClick={() => setShowShortcuts(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md p-6 rounded-3xl neu-raised bg-[var(--color-surface-card)] border border-[var(--color-border-subtle)] space-y-4"
+          >
             <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border-subtle)]">
               <div className="flex items-center gap-2">
-                <Keyboard size={18} className="text-[#D7195F]" />
-                <h3 className="font-extrabold text-base">Desktop Shortcuts</h3>
+                <Keyboard size={17} className="text-[var(--color-text-muted)]" />
+                <h3 className="font-semibold text-base">Keyboard Shortcuts</h3>
               </div>
               <button
                 onClick={() => setShowShortcuts(false)}
