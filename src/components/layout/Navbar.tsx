@@ -13,10 +13,13 @@ import {
   Pause,
   Download,
   WifiOff,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useTimer } from '../../context/TimerContext';
 import { usePwa } from '../../context/PwaContext';
+import { isTauri, setWindowAlwaysOnTop } from '../../core/desktop';
 
 export type NavTab = 'quick' | 'routines' | 'settings';
 
@@ -32,6 +35,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
   const { canInstall, isOnline, promptInstall } = usePwa();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [alwaysOnTop, setAlwaysOnTop] = useState(false);
+  const inDesktopApp = isTauri();
+
+  const toggleAlwaysOnTop = () => {
+    const next = !alwaysOnTop;
+    setAlwaysOnTop(next);
+    void setWindowAlwaysOnTop(next);
+  };
 
   const isDark =
     settings.themeMode === 'dark' ||
@@ -175,6 +186,23 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
             >
               {isDark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
+
+            {/* Always-on-Top Toggle (Tauri desktop app only) */}
+            {inDesktopApp && (
+              <button
+                type="button"
+                onClick={toggleAlwaysOnTop}
+                className={`p-2.5 rounded-xl transition-colors ${
+                  alwaysOnTop
+                    ? 'bg-gradient-to-r from-[#9123A6]/15 to-[#D7195F]/15 text-[#9123A6] dark:text-[#e879f9]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+                title={alwaysOnTop ? 'Disable Always on Top' : 'Keep Window Always on Top'}
+                aria-label={alwaysOnTop ? 'Disable Always on Top' : 'Keep Window Always on Top'}
+              >
+                {alwaysOnTop ? <Pin size={18} /> : <PinOff size={18} />}
+              </button>
+            )}
 
             {/* Fullscreen Toggle */}
             <button

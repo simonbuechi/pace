@@ -6,6 +6,7 @@ import { PwaProvider } from './context/PwaContext';
 import { Navbar, type NavTab } from './components/layout/Navbar';
 import { MiniPlayer } from './components/layout/MiniPlayer';
 import { PwaUpdateToast } from './components/layout/PwaUpdateToast';
+import { DesktopUpdateToast } from './components/layout/DesktopUpdateToast';
 import { QuickStart } from './components/timer/QuickStart';
 import { PresetList } from './components/presets/PresetList';
 import { Settings } from './components/settings/Settings';
@@ -74,6 +75,9 @@ const MainShell: React.FC = () => {
 
       {/* Non-intrusive PWA Update Toast */}
       <PwaUpdateToast />
+
+      {/* Native Tauri Desktop Update Toast */}
+      <DesktopUpdateToast />
 
       {/* Immersive Fullscreen Visualizer Modal */}
       {isVisualizerOpen && <TimerVisualizer />}

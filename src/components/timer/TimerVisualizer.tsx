@@ -13,11 +13,14 @@ import {
   Trophy,
   Sparkles,
   Wand2,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 import { useTimer } from '../../context/TimerContext';
 import { useSettings } from '../../context/SettingsContext';
 import { TimerBackgroundAnimation } from './TimerBackgroundAnimation';
 import { BACKGROUND_OPTIONS, getBackgroundLabel } from '../../core/backgrounds';
+import { isTauri, setWindowAlwaysOnTop } from '../../core/desktop';
 import type { BackgroundAnimationId } from '../../types';
 
 export const TimerVisualizer: React.FC = () => {
@@ -40,8 +43,16 @@ export const TimerVisualizer: React.FC = () => {
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showAnimationMenu, setShowAnimationMenu] = useState(false);
+  const [alwaysOnTop, setAlwaysOnTop] = useState(false);
   const [sessionAnimationOverride, setSessionAnimationOverride] =
     useState<BackgroundAnimationId | null>(null);
+  const inDesktopApp = isTauri();
+
+  const toggleAlwaysOnTop = () => {
+    const next = !alwaysOnTop;
+    setAlwaysOnTop(next);
+    void setWindowAlwaysOnTop(next);
+  };
 
   // Reset per-session animation override whenever a different routine is loaded
   useEffect(() => {
@@ -226,6 +237,20 @@ export const TimerVisualizer: React.FC = () => {
           >
             {settings.soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
+          {inDesktopApp && (
+            <button
+              onClick={toggleAlwaysOnTop}
+              className={`p-3 rounded-2xl backdrop-blur-md transition-all active:scale-95 border ${
+                alwaysOnTop
+                  ? 'bg-white/25 border-white/40 text-white'
+                  : 'bg-black/25 hover:bg-black/40 border-white/10 text-white/90'
+              }`}
+              title={alwaysOnTop ? 'Disable Always on Top' : 'Keep Window Always on Top'}
+              aria-label={alwaysOnTop ? 'Disable Always on Top' : 'Keep Window Always on Top'}
+            >
+              {alwaysOnTop ? <Pin size={18} /> : <PinOff size={18} />}
+            </button>
+          )}
           <button
             onClick={toggleFullscreen}
             className="p-3 rounded-2xl bg-black/25 hover:bg-black/40 backdrop-blur-md transition-all active:scale-95 border border-white/10"

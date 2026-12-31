@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { isTauri } from '../core/desktop';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -98,8 +99,9 @@ export const PwaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
-  // Service Worker registration & update lifecycle
+  // Service Worker registration & update lifecycle (skipped inside Tauri desktop app)
   useEffect(() => {
+    if (isTauri()) return;
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
     // Only register SW in production builds (avoids caching Vite HMR dev modules)
     if (!import.meta.env.PROD) return;

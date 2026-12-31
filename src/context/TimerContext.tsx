@@ -7,6 +7,12 @@ import { usePresets } from './PresetsContext';
 import { audioController } from '../core/audio';
 import { notificationController } from '../core/notifications';
 import { wakeLockController } from '../core/wakeLock';
+import { appBadgeController } from '../core/appBadge';
+import {
+  listenTrayToggleTimer,
+  updateTaskbarProgress,
+  updateTrayState,
+} from '../core/desktop';
 
 interface TimerContextType {
   state: TimerState;
@@ -29,7 +35,7 @@ interface TimerContextType {
 const TimerContext = createContext<TimerContextType | null>(null);
 
 export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { settings } = useSettings();
+  const { settings, activeFocusColor, activeBreakColor } = useSettings();
   const { addRoutineLog } = usePresets();
 
   const [state, setState] = useState<TimerState>(() => {
@@ -54,6 +60,7 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const targetEndRef = useRef<number | null>(null);
   const lastCountdownBeepKeyRef = useRef<string | null>(null);
   const advancePhaseRef = useRef<() => void>(() => {});
+  const trayToggleRef = useRef<() => void>(() => {});
   const remainingSecondsRef = useRef<number>(state.remainingSeconds);
 
   useEffect(() => {
@@ -117,6 +124,84 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       document.title = 'Pace Amigo';
     }
   }, [state.isRunning, formattedTime, currentPhase.name]);
+
+  // Update Windows/OS PWA taskbar badge & live browser tab favicon
+  useEffect(() => {
+    const phaseColor =
+      currentPhase.color ||
+      (currentPhase.type === 'focus'
+        ? state.preset.focusColor || activeFocusColor
+        : state.preset.breakColor || activeBreakColor);
+
+    appBadgeController.update({
+      isRunning: state.isRunning && !state.isCompleted,
+      remainingSeconds: state.remainingSeconds,
+      progress,
+      color: phaseColor,
+    });
+  }, [
+    state.isRunning,
+    state.isCompleted,
+    state.remainingSeconds,
+    state.preset.focusColor,
+    state.preset.breakColor,
+    progress,
+    currentPhase.color,
+    currentPhase.type,
+    activeFocusColor,
+    activeBreakColor,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      appBadgeController.clear();
+    };
+  }, []);
+
+  // Sync native Windows taskbar progress bar & system tray state (Tauri desktop app)
+  useEffect(() => {
+    void updateTaskbarProgress({
+      isRunning: state.isRunning,
+      isPaused: state.isPaused,
+      isCompleted: state.isCompleted,
+      progress,
+    });
+
+    const tooltip = state.isCompleted
+      ? `Pace Amigo • Completed ${state.preset.name}`
+      : state.isRunning
+      ? `Pace Amigo • ${formattedTime} ${currentPhase.name}`
+      : state.isPaused
+      ? `Pace Amigo • Paused (${formattedTime})`
+      : 'Pace Amigo';
+
+    void updateTrayState({
+      isRunning: state.isRunning && !state.isCompleted,
+      isPaused: state.isPaused && !state.isCompleted,
+      tooltip,
+    });
+  }, [
+    state.isRunning,
+    state.isPaused,
+    state.isCompleted,
+    state.preset.name,
+    progress,
+    formattedTime,
+    currentPhase.name,
+  ]);
+
+  // Listen for system tray Pause / Resume / Start clicks
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void listenTrayToggleTimer(() => {
+      trayToggleRef.current();
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => {
+      unlisten?.();
+    };
+  }, []);
 
   // Keep screen awake while timer is actively running (Screen Wake Lock API)
   useEffect(() => {
@@ -468,6 +553,13 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const resume = () => {
     start();
   };
+
+  useEffect(() => {
+    trayToggleRef.current = () => {
+      if (state.isRunning) pause();
+      else start();
+    };
+  });
 
   const reset = () => {
     targetEndRef.current = null;
