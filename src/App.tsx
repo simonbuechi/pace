@@ -3,6 +3,7 @@ import { SettingsProvider } from './context/SettingsContext';
 import { PresetsProvider } from './context/PresetsContext';
 import { TimerProvider, useTimer } from './context/TimerContext';
 import { PwaProvider } from './context/PwaContext';
+import { I18nProvider } from './i18n/I18nContext';
 import { Navbar, type NavTab } from './components/layout/Navbar';
 import { MiniPlayer } from './components/layout/MiniPlayer';
 import { PwaUpdateToast } from './components/layout/PwaUpdateToast';
@@ -89,11 +90,13 @@ export function App() {
   return (
     <PwaProvider>
       <SettingsProvider>
-        <PresetsProvider>
-          <TimerProvider>
-            <MainShell />
-          </TimerProvider>
-        </PresetsProvider>
+        <I18nProvider>
+          <PresetsProvider>
+            <TimerProvider>
+              <MainShell />
+            </TimerProvider>
+          </PresetsProvider>
+        </I18nProvider>
       </SettingsProvider>
     </PwaProvider>
   );

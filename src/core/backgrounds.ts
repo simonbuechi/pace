@@ -7,6 +7,10 @@ import {
   Sparkle,
   Droplet,
   Sparkles,
+  ArrowUpFromLine,
+  Sun,
+  Orbit,
+  Rainbow,
 } from 'lucide-react';
 import type { BackgroundAnimationId } from '../types';
 
@@ -25,6 +29,10 @@ export const BACKGROUND_OPTIONS: BackgroundOptionConfig[] = [
   { id: 'orbs', label: 'Blurred Bokeh', desc: 'Soft out-of-focus light orbs', icon: Sparkle },
   { id: 'liquid', label: 'Liquid Mesh', desc: 'Living silk mesh gradient', icon: Droplet },
   { id: 'stars', label: 'Nebula Mist', desc: 'Dreamy clouds & soft starlight', icon: Sparkles },
+  { id: 'horizon_fill', label: 'Gentle Fill', desc: 'Smoothly fills as time elapses', icon: ArrowUpFromLine },
+  { id: 'metallic_sheen', label: 'Metallic Sheen', desc: 'Diagonal specular highlight sweep', icon: Sun },
+  { id: 'tunnel', label: 'Tunnel', desc: 'Calm forward drift through rings', icon: Orbit },
+  { id: 'trippy', label: 'Trippy', desc: 'Vivid psychedelic color swirls', icon: Rainbow },
 ];
 
 export const getBackgroundLabel = (id?: BackgroundAnimationId): string =>

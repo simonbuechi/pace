@@ -21,7 +21,7 @@ export const PresetsProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [presets, setPresets] = useState<RoutinePreset[]>(() => {
     const stored = StorageService.getPresets();
     try {
-      const seedKey = 'pace_library_seeded_v4';
+      const seedKey = 'pace_library_seeded_v5';
       if (!localStorage.getItem(seedKey)) {
         const removedLibraryIds = new Set([
           'default_ultradian',

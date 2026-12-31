@@ -5,6 +5,7 @@ interface WebGLBackgroundCanvasProps {
   animation: BackgroundAnimationId;
   isRunning: boolean;
   baseColor: string;
+  progress?: number;
 }
 
 const VERTEX_SHADER = `
@@ -22,6 +23,7 @@ const GLSL_COMMON = `
   varying vec2 v_uv;
 
   uniform float u_time;
+  uniform float u_progress;
   uniform vec2 u_resolution;
   uniform vec3 u_baseColor;
   uniform vec3 u_analog1;
@@ -290,6 +292,118 @@ const FRAGMENT_SHADERS: Record<string, string> = {
       gl_FragColor = vec4(applySoftVignetteAndDither(col, v_uv), 1.0);
     }
   `,
+
+  // 6. GENTLE FILL (horizon_fill): Soft rising liquid wave tracking exact interval progress
+  horizon_fill: `
+    ${GLSL_COMMON}
+    void main() {
+      vec2 p = v_uv;
+      float t = u_time * 0.35;
+
+      // Soft ambient backdrop above the rising horizon
+      vec3 bg = mix(u_deep * 0.65, u_baseColor * 0.45, p.y);
+      bg = mix(bg, u_analog2 * 0.55, smoothstep(0.3, 1.0, p.y) * 0.3);
+
+      // Gentle undulating wave crest positioned at u_progress
+      float wave = 0.018 * sin(p.x * 5.2 + t) + 0.012 * cos(p.x * 3.1 - t * 0.7);
+      float fillLevel = clamp(u_progress, 0.0, 1.0) + wave;
+      float mask = smoothstep(fillLevel + 0.045, fillLevel - 0.025, p.y);
+
+      // Rich filled liquid gradient anchored on baseColor
+      vec3 fillCol = mix(u_deep, u_baseColor, smoothstep(0.0, max(fillLevel, 0.05), p.y));
+      fillCol = mix(fillCol, u_analog1, smoothstep(fillLevel - 0.25, fillLevel, p.y) * 0.5);
+
+      // Soft glowing crest highlight
+      float crest = exp(-pow((p.y - fillLevel) * 18.0, 2.0));
+      vec3 col = mix(bg, fillCol, mask);
+      col += mix(u_accent, vec3(1.0), 0.35) * crest * 0.32;
+
+      gl_FragColor = vec4(applySoftVignetteAndDither(col, v_uv), 1.0);
+    }
+  `,
+
+  // 7. METALLIC SHEEN: Slow diagonal specular light sweep across satin surface
+  metallic_sheen: `
+    ${GLSL_COMMON}
+    void main() {
+      vec2 p = aspectUV(v_uv);
+      float t = u_time * 0.22;
+
+      vec3 col = mix(u_deep, u_baseColor, smoothstep(-0.7, 0.7, p.x * 0.6 + p.y * 0.4));
+      col = mix(col, u_analog1, smoothstep(-0.5, 0.8, p.y) * 0.38);
+
+      // Subtle diagonal satin shimmer bands
+      float diag = p.x * 0.75 + p.y * 0.65;
+      float sweepPos = mod(t * 0.55, 2.6) - 1.3;
+      float mainBand = exp(-pow((diag - sweepPos) * 4.2, 2.0));
+      float sideBand = exp(-pow((diag - (sweepPos - 0.38)) * 7.0, 2.0));
+
+      float grain = snoise(p * 3.0 + t * 0.2) * 0.06;
+      col += mix(u_analog2, vec3(1.0), 0.45) * (mainBand * 0.36 + sideBand * 0.14);
+      col += u_accent * max(0.0, mainBand * 0.18 + grain);
+
+      gl_FragColor = vec4(applySoftVignetteAndDither(col, v_uv), 1.0);
+    }
+  `,
+
+  // 8. TUNNEL: Calm forward drift through soft concentric depth rings
+  tunnel: `
+    ${GLSL_COMMON}
+    void main() {
+      vec2 p = aspectUV(v_uv);
+      float t = u_time * 0.32;
+
+      // Gentle camera sway
+      p += vec2(sin(t * 0.45), cos(t * 0.35)) * 0.04;
+      float r = max(length(p), 0.04);
+      float a = atan(p.y, p.x);
+
+      // Log-depth concentric rings drifting smoothly toward viewer
+      float depth = 0.55 / r + t * 0.85;
+      float rings = 0.5 + 0.5 * sin(depth * 5.0);
+      float softRings = pow(rings, 2.2);
+
+      // Soft spiral shading so depth feels silky, not harsh
+      float spiral = 0.5 + 0.5 * sin(a * 4.0 + depth * 1.1 - t * 0.5);
+
+      vec3 col = mix(u_deep, u_baseColor, smoothstep(0.0, 0.9, r * 1.2));
+      col = mix(col, u_analog1, softRings * smoothstep(0.05, 0.65, r) * 0.62);
+      col = mix(col, u_analog2, spiral * smoothstep(0.1, 0.8, r) * 0.35);
+
+      // Warm central vanishing glow
+      float glow = exp(-r * r * 14.0);
+      col += mix(u_accent, vec3(1.0), 0.25) * glow * 0.4;
+
+      gl_FragColor = vec4(applySoftVignetteAndDither(col, v_uv), 1.0);
+    }
+  `,
+
+  // 9. TRIPPY: Vivid, smooth domain-warped psychedelic color swirls
+  trippy: `
+    ${GLSL_COMMON}
+    void main() {
+      vec2 p = aspectUV(v_uv);
+      float t = u_time * 0.25;
+
+      vec2 q = p;
+      for (int i = 1; i <= 3; i++) {
+        float fi = float(i);
+        q.x += 0.28 / fi * sin(fi * q.y * 2.2 + t * 1.1 + fi);
+        q.y += 0.28 / fi * cos(fi * q.x * 2.1 - t * 0.9 + fi * 1.4);
+      }
+
+      float swirl = 0.5 + 0.5 * sin(q.x * 2.8 + q.y * 2.4 + t * 0.7);
+      float wave2 = 0.5 + 0.5 * cos(length(q) * 3.8 - t * 1.2);
+
+      // Vivid cosine palette blended with active theme color anchor
+      vec3 spectrum = 0.5 + 0.5 * cos(6.2831 * (swirl * 0.85 + vec3(0.0, 0.33, 0.67)) + t * 0.35);
+      vec3 themeMix = mix(u_analog1, u_accent, wave2);
+      vec3 col = mix(u_baseColor, mix(themeMix, spectrum, 0.52), 0.85);
+      col = mix(u_deep, col, 0.78 + 0.22 * wave2);
+
+      gl_FragColor = vec4(applySoftVignetteAndDither(col, v_uv), 1.0);
+    }
+  `,
 };
 
 // Parse #RRGGBB into [r, g, b] in 0..1
@@ -370,14 +484,20 @@ export const WebGLBackgroundCanvas: React.FC<WebGLBackgroundCanvasProps> = ({
   animation,
   isRunning,
   baseColor,
+  progress = 0,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isRunningRef = useRef(isRunning);
+  const progressRef = useRef(progress);
   const targetColorsRef = useRef(deriveHarmonicColors(baseColor));
 
   useEffect(() => {
     isRunningRef.current = isRunning;
   }, [isRunning]);
+
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
 
   useEffect(() => {
     targetColorsRef.current = deriveHarmonicColors(baseColor);
@@ -430,6 +550,7 @@ export const WebGLBackgroundCanvas: React.FC<WebGLBackgroundCanvasProps> = ({
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
     const uTime = gl.getUniformLocation(program, 'u_time');
+    const uProgress = gl.getUniformLocation(program, 'u_progress');
     const uRes = gl.getUniformLocation(program, 'u_resolution');
     const uBase = gl.getUniformLocation(program, 'u_baseColor');
     const uAnalog1 = gl.getUniformLocation(program, 'u_analog1');
@@ -472,6 +593,7 @@ export const WebGLBackgroundCanvas: React.FC<WebGLBackgroundCanvasProps> = ({
     };
 
     let elapsed = 0;
+    let curProgress = progressRef.current;
     let speedFactor = isRunningRef.current ? 1 : 0;
     let lastNow = performance.now();
     let rafId = 0;
@@ -502,6 +624,7 @@ export const WebGLBackgroundCanvas: React.FC<WebGLBackgroundCanvasProps> = ({
       const targetSpeed = isRunningRef.current ? 1 : 0;
       speedFactor += (targetSpeed - speedFactor) * Math.min(1, dt * 3.5);
       elapsed += dt * speedFactor;
+      curProgress += (progressRef.current - curProgress) * Math.min(1, dt * 4.0);
 
       // Smoothly melt palette colors when switching between Focus and Break
       const target = targetColorsRef.current;
@@ -513,6 +636,7 @@ export const WebGLBackgroundCanvas: React.FC<WebGLBackgroundCanvasProps> = ({
       lerpVec3(cur.deep, target.deep, colorFactor);
 
       gl.uniform1f(uTime, elapsed);
+      gl.uniform1f(uProgress, curProgress);
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform3fv(uBase, cur.base);
       gl.uniform3fv(uAnalog1, cur.analog1);

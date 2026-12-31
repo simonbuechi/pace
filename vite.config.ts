@@ -28,6 +28,17 @@ function pwaServiceWorkerPlugin(): Plugin {
         }
       }
 
+      const soundsDir = path.join(distDir, 'sounds');
+      const emittedSounds: string[] = [];
+
+      if (fs.existsSync(soundsDir)) {
+        for (const file of fs.readdirSync(soundsDir)) {
+          if (file.endsWith('.wav')) {
+            emittedSounds.push(`/sounds/${file}`);
+          }
+        }
+      }
+
       const precacheList = [
         '/',
         '/index.html',
@@ -38,6 +49,7 @@ function pwaServiceWorkerPlugin(): Plugin {
         '/icons/icon-maskable-512.png',
         '/icons/apple-touch-icon.png',
         ...emittedAssets,
+        ...emittedSounds,
       ];
 
       const hasher = crypto.createHash('sha256');

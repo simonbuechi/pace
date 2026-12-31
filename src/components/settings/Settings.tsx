@@ -23,8 +23,10 @@ import {
   Plus,
   Flame,
   Wind,
+  Globe,
 } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { usePwa } from '../../context/PwaContext';
 import { APP_SOUNDS } from '../../core/audio';
 import { BACKGROUND_OPTIONS, getBackgroundLabel } from '../../core/backgrounds';
@@ -33,7 +35,7 @@ import { NeuCard } from '../common/NeuCard';
 import { NeuButton } from '../common/NeuButton';
 import { NeuSlider } from '../common/NeuSlider';
 import { ToggleSwitch } from '../common/ToggleSwitch';
-import type { BackgroundAnimationId, SoundId, ThemeMode } from '../../types';
+import type { BackgroundAnimationId, LanguagePreference, SoundId, ThemeMode } from '../../types';
 
 export const Settings: React.FC = () => {
   const {
@@ -55,9 +57,11 @@ export const Settings: React.FC = () => {
     updateVolume,
     toggleNotifications,
     updateBackgroundAnimation,
+    updateLanguage,
     previewSound,
     previewCountdownBeep,
   } = useSettings();
+  const { t } = useI18n();
 
   const { presets } = usePresets();
   const {
@@ -79,7 +83,7 @@ export const Settings: React.FC = () => {
       {/* Header & Quick Status Strip */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[var(--color-border-subtle)]">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('settingsTitle')}</h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-1">
             Personalize appearance, audio alerts, warm-up phases, and offline app settings.
           </p>
@@ -118,7 +122,7 @@ export const Settings: React.FC = () => {
             <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border-subtle)]">
               <div className="flex items-center gap-2">
                 <Sun size={17} className="text-[var(--color-text-muted)]" />
-                <h2 className="font-semibold text-base">Interface Appearance</h2>
+                <h2 className="font-semibold text-base">{t('appearance')}</h2>
               </div>
               <span className="text-xs font-medium text-[var(--color-text-muted)] capitalize">
                 {settings.themeMode}
@@ -150,6 +154,53 @@ export const Settings: React.FC = () => {
                       <div className="font-medium text-xs">{label}</div>
                       <div className="text-[10px] text-[var(--color-text-muted)]">{desc}</div>
                     </div>
+                  </button>
+                );
+              })}
+            </div>
+          </NeuCard>
+
+          {/* Language Selector */}
+          <NeuCard className="p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border-subtle)]">
+              <div className="flex items-center gap-2">
+                <Globe size={17} className="text-[var(--color-text-muted)]" />
+                <h2 className="font-semibold text-base">{t('language')}</h2>
+              </div>
+              <span className="text-xs font-medium text-[var(--color-text-muted)]">
+                {settings.language === 'de'
+                  ? 'Deutsch'
+                  : settings.language === 'en'
+                  ? 'English'
+                  : t('languageSystem')}
+              </span>
+            </div>
+
+            <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+              {t('languageDesc')}
+            </p>
+
+            <div className="grid grid-cols-3 gap-3">
+              {(
+                [
+                  { id: 'system', label: t('languageSystem') },
+                  { id: 'en', label: t('languageEn') },
+                  { id: 'de', label: t('languageDe') },
+                ] as { id: LanguagePreference; label: string }[]
+              ).map(({ id, label }) => {
+                const isSelected = (settings.language || 'system') === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => updateLanguage(id)}
+                    className={`py-2.5 px-3 rounded-2xl text-xs font-medium transition-all border ${
+                      isSelected
+                        ? 'bg-white dark:bg-slate-800 text-[var(--color-text-main)] border-slate-900/25 dark:border-white/25 ring-1 ring-slate-900/10 dark:ring-white/15 shadow-sm'
+                        : 'bg-slate-50/70 dark:bg-slate-800/35 border-slate-200/60 dark:border-slate-800 text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] hover:border-slate-300 dark:hover:border-slate-700'
+                    }`}
+                  >
+                    {label}
                   </button>
                 );
               })}
@@ -477,9 +528,9 @@ export const Settings: React.FC = () => {
                   <Volume2 size={19} />
                 </div>
                 <div>
-                  <h2 className="font-semibold text-base">Web Audio Synthesizer</h2>
+                  <h2 className="font-semibold text-base">{t('soundAlerts')}</h2>
                   <p className="text-xs text-[var(--color-text-muted)]">
-                    Real-time procedural alerts with zero external audio assets
+                    14 bundled studio-quality audio cues + Mute (offline ready)
                   </p>
                 </div>
               </div>
@@ -547,7 +598,7 @@ export const Settings: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1">
                   {APP_SOUNDS.map((s) => {
                     const isSelected = settings.focusSoundId === s.id;
                     return (
@@ -619,7 +670,7 @@ export const Settings: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1">
                   {APP_SOUNDS.map((s) => {
                     const isSelected = settings.breakSoundId === s.id;
                     return (

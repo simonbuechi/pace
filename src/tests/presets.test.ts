@@ -5,7 +5,7 @@ import { APP_SOUNDS } from '../core/audio';
 
 describe('Routines and Presets', () => {
   it('loads valid default presets with non-empty phases', () => {
-    expect(DEFAULT_PRESETS).toHaveLength(3);
+    expect(DEFAULT_PRESETS).toHaveLength(4);
 
     DEFAULT_PRESETS.forEach((preset) => {
       expect(preset.id).toBeDefined();
@@ -57,11 +57,14 @@ describe('Routines and Presets', () => {
     });
   });
 
-  it('validates sound definitions for Beep, Temple Bell, and Digital Pulse', () => {
-    expect(APP_SOUNDS.length).toBe(3);
+  it('validates all 14 sound definitions plus Mute', () => {
+    expect(APP_SOUNDS.length).toBe(15);
     const ids = APP_SOUNDS.map((s) => s.id);
     expect(ids).toContain('beep');
     expect(ids).toContain('temple_bell');
     expect(ids).toContain('digital_pulse');
+    expect(ids).toContain('raindrop');
+    expect(ids).toContain('zen_gong');
+    expect(ids).toContain('none');
   });
 });

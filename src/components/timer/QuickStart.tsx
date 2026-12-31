@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Play,
   Flame,
@@ -6,9 +6,14 @@ import {
   Repeat2,
   Plus,
   Minus,
+  BookmarkPlus,
+  Check,
 } from 'lucide-react';
 import { useTimer } from '../../context/TimerContext';
 import { useSettings } from '../../context/SettingsContext';
+import { usePresets } from '../../context/PresetsContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { StorageService } from '../../core/storage';
 import { NeuCard } from '../common/NeuCard';
 import { NeuButton } from '../common/NeuButton';
 import type { RoutinePreset } from '../../types';
@@ -16,12 +21,30 @@ import type { RoutinePreset } from '../../types';
 export const QuickStart: React.FC = () => {
   const { loadPreset } = useTimer();
   const { activeFocusColor, activeBreakColor, settings } = useSettings();
+  const { savePreset } = usePresets();
+  const { t } = useI18n();
 
-  const [focusMinutes, setFocusMinutes] = useState(25);
-  const [focusSeconds, setFocusSeconds] = useState(0);
-  const [breakMinutes, setBreakMinutes] = useState(5);
-  const [breakSeconds, setBreakSeconds] = useState(0);
-  const [iterations, setIterations] = useState(4);
+  const initialDraft = StorageService.getQuickStart();
+  const [focusMinutes, setFocusMinutes] = useState(initialDraft.focusMinutes);
+  const [focusSeconds, setFocusSeconds] = useState(initialDraft.focusSeconds);
+  const [breakMinutes, setBreakMinutes] = useState(initialDraft.breakMinutes);
+  const [breakSeconds, setBreakSeconds] = useState(initialDraft.breakSeconds);
+  const [iterations, setIterations] = useState(initialDraft.iterations);
+
+  const [showSaveForm, setShowSaveForm] = useState(false);
+  const [routineName, setRoutineName] = useState('');
+  const [justSaved, setJustSaved] = useState(false);
+
+  // Persist last-used Quick Start settings automatically
+  useEffect(() => {
+    StorageService.saveQuickStart({
+      focusMinutes,
+      focusSeconds,
+      breakMinutes,
+      breakSeconds,
+      iterations,
+    });
+  }, [focusMinutes, focusSeconds, breakMinutes, breakSeconds, iterations]);
 
   const focusTotalSec = Math.max(5, focusMinutes * 60 + focusSeconds);
   const breakTotalSec = Math.max(5, breakMinutes * 60 + breakSeconds);
@@ -86,6 +109,41 @@ export const QuickStart: React.FC = () => {
     loadPreset(quickPreset, true);
   };
 
+  const handleSaveAsRoutine = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = routineName.trim();
+    if (!trimmed) return;
+
+    const newPreset: RoutinePreset = {
+      id: `custom_${Date.now()}`,
+      name: trimmed,
+      description: `${formatDuration(focusTotalSec)} ${t('focus').toLowerCase()} • ${formatDuration(breakTotalSec)} ${t('break').toLowerCase()} • ${iterations} ${t('rounds').toLowerCase()}`,
+      iterations,
+      isLibrary: false,
+      createdAt: new Date().toISOString(),
+      phases: [
+        {
+          id: `custom_focus_${Date.now()}`,
+          type: 'focus',
+          name: t('focus'),
+          durationInSeconds: focusTotalSec,
+        },
+        {
+          id: `custom_break_${Date.now()}`,
+          type: 'shortBreak',
+          name: t('break'),
+          durationInSeconds: breakTotalSec,
+        },
+      ],
+    };
+
+    savePreset(newPreset);
+    setRoutineName('');
+    setShowSaveForm(false);
+    setJustSaved(true);
+    window.setTimeout(() => setJustSaved(false), 2600);
+  };
+
   const numberInputClass =
     'w-14 sm:w-16 py-1.5 text-center text-xl font-semibold font-mono-numbers rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-[var(--color-text-main)] focus:outline-none focus:ring-2 focus:ring-slate-400/40 dark:focus:ring-slate-500/40 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none';
 
@@ -96,7 +154,7 @@ export const QuickStart: React.FC = () => {
     <div className="max-w-xl mx-auto space-y-5 pb-6">
       {/* Compact Header */}
       <div className="pb-2 border-b border-[var(--color-border-subtle)]">
-        <h1 className="text-2xl font-semibold tracking-tight">Quick Start</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('quickStartTitle')}</h1>
       </div>
 
       {/* Single-Column Unified Card */}
@@ -107,7 +165,7 @@ export const QuickStart: React.FC = () => {
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-[var(--color-text-muted)] shrink-0">
               <Flame size={17} />
             </div>
-            <h2 className="font-medium text-sm text-[var(--color-text-main)]">Focus</h2>
+            <h2 className="font-medium text-sm text-[var(--color-text-main)]">{t('focus')}</h2>
           </div>
 
           <div className="flex items-center justify-center gap-2">
@@ -197,7 +255,7 @@ export const QuickStart: React.FC = () => {
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-[var(--color-text-muted)] shrink-0">
               <Coffee size={17} />
             </div>
-            <h2 className="font-medium text-sm text-[var(--color-text-main)]">Break</h2>
+            <h2 className="font-medium text-sm text-[var(--color-text-main)]">{t('break')}</h2>
           </div>
 
           <div className="flex items-center justify-center gap-2">
@@ -287,7 +345,7 @@ export const QuickStart: React.FC = () => {
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-[var(--color-text-muted)] shrink-0">
               <Repeat2 size={17} />
             </div>
-            <h2 className="font-medium text-sm text-[var(--color-text-main)]">Rounds</h2>
+            <h2 className="font-medium text-sm text-[var(--color-text-main)]">{t('rounds')}</h2>
           </div>
 
           <div className="flex items-center justify-center gap-1.5">
@@ -328,14 +386,14 @@ export const QuickStart: React.FC = () => {
             <div className="flex items-baseline justify-between gap-3">
               <div className="flex items-baseline gap-2">
                 <span className="text-xs font-medium text-[var(--color-text-muted)]">
-                  Total
+                  {t('total')}
                 </span>
                 <span className="text-xl font-semibold font-mono-numbers tracking-tight text-[var(--color-text-main)]">
                   {formatDuration(totalSeconds)}
                 </span>
               </div>
               <span className="text-xs text-[var(--color-text-muted)]">
-                Finishes at <span className="font-medium text-[var(--color-text-main)]">{formattedFinishTime}</span>
+                {t('finishesAt')} <span className="font-medium text-[var(--color-text-main)]">{formattedFinishTime}</span>
               </span>
             </div>
 
@@ -351,15 +409,62 @@ export const QuickStart: React.FC = () => {
             </div>
           </div>
 
-          <NeuButton
-            variant="primary"
-            size="lg"
-            onClick={handleStart}
-            className="w-full py-3.5 text-sm font-semibold flex items-center justify-center gap-2 rounded-2xl group"
-          >
-            <Play size={16} fill="currentColor" className="group-hover:scale-105 transition-transform" />
-            <span>Start Session</span>
-          </NeuButton>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <NeuButton
+              variant="primary"
+              size="lg"
+              onClick={handleStart}
+              className="flex-1 py-3.5 text-sm font-semibold flex items-center justify-center gap-2 rounded-2xl group"
+            >
+              <Play size={16} fill="currentColor" className="group-hover:scale-105 transition-transform" />
+              <span>{t('startSession')}</span>
+            </NeuButton>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowSaveForm((prev) => !prev);
+                setJustSaved(false);
+              }}
+              className="sm:w-auto px-4 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-medium text-[var(--color-text-main)] flex items-center justify-center gap-2 transition-colors active:scale-95 shrink-0"
+              title={t('saveAsRoutine')}
+            >
+              {justSaved ? <Check size={16} className="text-emerald-500" /> : <BookmarkPlus size={16} />}
+              <span className="sm:hidden lg:inline">
+                {justSaved ? t('savedToRoutines') : t('saveAsRoutine')}
+              </span>
+            </button>
+          </div>
+
+          {showSaveForm && (
+            <form
+              onSubmit={handleSaveAsRoutine}
+              className="flex items-center gap-2 pt-1 animate-in fade-in duration-150"
+            >
+              <input
+                type="text"
+                autoFocus
+                value={routineName}
+                onChange={(e) => setRoutineName(e.target.value)}
+                placeholder={t('routineNamePlaceholder')}
+                className="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-[var(--color-text-main)] focus:outline-none focus:ring-2 focus:ring-slate-400/40"
+              />
+              <button
+                type="submit"
+                disabled={!routineName.trim()}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#9123A6] to-[#D7195F] text-white text-xs font-semibold hover:brightness-110 transition-all disabled:opacity-50"
+              >
+                {t('save')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowSaveForm(false)}
+                className="px-3 py-2 rounded-xl text-xs font-medium text-[var(--color-text-muted)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                {t('cancel')}
+              </button>
+            </form>
+          )}
         </div>
       </NeuCard>
     </div>

@@ -73,7 +73,47 @@ export const DEFAULT_PRESETS: RoutinePreset[] = [
       },
     ],
   },
+  {
+    id: 'default_quick_test',
+    name: 'Quick test',
+    description: '2 rounds of 20 sec focus with 10 sec break for testing sounds.',
+    iterations: 2,
+    isLibrary: true,
+    createdAt: new Date(Date.now() - 360000).toISOString(),
+    phases: [
+      {
+        id: 'quick_test_focus',
+        type: 'focus',
+        name: 'Focus',
+        durationInSeconds: 20,
+      },
+      {
+        id: 'quick_test_break',
+        type: 'shortBreak',
+        name: 'Break',
+        durationInSeconds: 10,
+      },
+    ],
+  },
 ];
+
+export interface QuickStartDraft {
+  focusMinutes: number;
+  focusSeconds: number;
+  breakMinutes: number;
+  breakSeconds: number;
+  iterations: number;
+}
+
+const QUICK_START_KEY = 'pace_quick_start_v1';
+
+export const DEFAULT_QUICK_START: QuickStartDraft = {
+  focusMinutes: 25,
+  focusSeconds: 0,
+  breakMinutes: 5,
+  breakSeconds: 0,
+  iterations: 4,
+};
 
 export const DEFAULT_SETTINGS: UserSettings = {
   themeMode: 'system',
@@ -223,6 +263,46 @@ export class StorageService {
       localStorage.removeItem(STORAGE_KEYS.LOGS);
     } catch (e) {
       console.warn('Storage clearAllLogs error:', e);
+    }
+  }
+
+  static getQuickStart(): QuickStartDraft {
+    try {
+      const data = localStorage.getItem(QUICK_START_KEY);
+      if (!data) return DEFAULT_QUICK_START;
+      const parsed = JSON.parse(data) as Partial<QuickStartDraft>;
+      return {
+        focusMinutes:
+          typeof parsed.focusMinutes === 'number'
+            ? Math.max(0, Math.min(720, parsed.focusMinutes))
+            : DEFAULT_QUICK_START.focusMinutes,
+        focusSeconds:
+          typeof parsed.focusSeconds === 'number'
+            ? Math.max(0, Math.min(59, parsed.focusSeconds))
+            : DEFAULT_QUICK_START.focusSeconds,
+        breakMinutes:
+          typeof parsed.breakMinutes === 'number'
+            ? Math.max(0, Math.min(180, parsed.breakMinutes))
+            : DEFAULT_QUICK_START.breakMinutes,
+        breakSeconds:
+          typeof parsed.breakSeconds === 'number'
+            ? Math.max(0, Math.min(59, parsed.breakSeconds))
+            : DEFAULT_QUICK_START.breakSeconds,
+        iterations:
+          typeof parsed.iterations === 'number'
+            ? Math.max(1, Math.min(99, parsed.iterations))
+            : DEFAULT_QUICK_START.iterations,
+      };
+    } catch {
+      return DEFAULT_QUICK_START;
+    }
+  }
+
+  static saveQuickStart(draft: QuickStartDraft): void {
+    try {
+      localStorage.setItem(QUICK_START_KEY, JSON.stringify(draft));
+    } catch (e) {
+      console.warn('Storage saveQuickStart error:', e);
     }
   }
 }

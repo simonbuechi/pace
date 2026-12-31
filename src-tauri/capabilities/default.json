@@ -1,16 +1,19 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default desktop capabilities for Pace Amigo",
-  "windows": ["main"],
+  "description": "Default desktop capabilities for Pace Amigo main and mini windows",
+  "windows": ["main", "mini"],
   "permissions": [
     "core:default",
+    "core:event:default",
     "core:window:allow-set-progress-bar",
     "core:window:allow-set-always-on-top",
     "core:window:allow-show",
     "core:window:allow-hide",
     "core:window:allow-set-focus",
     "core:window:allow-unminimize",
+    "core:window:allow-start-dragging",
+    "window-state:default",
     "updater:default",
     "process:allow-restart"
   ]

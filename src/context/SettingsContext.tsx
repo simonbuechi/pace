@@ -1,5 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import type { BackgroundAnimationId, PaletteOption, SoundId, ThemeMode, UserSettings } from '../types';
+import type {
+  BackgroundAnimationId,
+  LanguagePreference,
+  PaletteOption,
+  SoundId,
+  ThemeMode,
+  UserSettings,
+} from '../types';
 import { CURATED_PALETTES, DEFAULT_PALETTE } from '../core/palettes';
 import { StorageService } from '../core/storage';
 import { audioController } from '../core/audio';
@@ -26,6 +33,7 @@ interface SettingsContextType {
   updateVolume: (volume: number) => void;
   toggleNotifications: (enabled: boolean) => Promise<boolean>;
   updateBackgroundAnimation: (animation: BackgroundAnimationId) => void;
+  updateLanguage: (language: LanguagePreference) => void;
   previewSound: (soundId: SoundId, repeat?: number) => void;
   previewCountdownBeep: () => void;
 }
@@ -188,6 +196,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     save({ ...settings, backgroundAnimation: animation });
   };
 
+  const updateLanguage = (language: LanguagePreference) => {
+    save({ ...settings, language });
+  };
+
   const previewSound = (soundId: SoundId, repeat = 1) => {
     audioController.playSound(soundId, settings.soundVolume, repeat);
   };
@@ -219,6 +231,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateVolume,
         toggleNotifications,
         updateBackgroundAnimation,
+        updateLanguage,
         previewSound,
         previewCountdownBeep,
       }}

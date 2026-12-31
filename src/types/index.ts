@@ -69,7 +69,22 @@ export interface PaletteOption {
   description: string;
 }
 
-export type SoundId = 'beep' | 'temple_bell' | 'digital_pulse';
+export type SoundId =
+  | 'raindrop'
+  | 'marimba_pop'
+  | 'soft_harp'
+  | 'gentle_chime'
+  | 'singing_bowl'
+  | 'zen_gong'
+  | 'temple_bell'
+  | 'digital_pulse'
+  | 'beep'
+  | 'classic_alarm'
+  | 'twin_bell'
+  | 'high_chirp'
+  | 'gym_whistle'
+  | 'buzzer_horn'
+  | 'none';
 
 export interface SoundOption {
   id: SoundId;
@@ -79,6 +94,8 @@ export interface SoundOption {
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
+export type LanguagePreference = 'system' | 'en' | 'de';
+
 export type BackgroundAnimationId =
   | 'none'
   | 'static_blur'
@@ -86,7 +103,11 @@ export type BackgroundAnimationId =
   | 'breathing'
   | 'orbs'
   | 'liquid'
-  | 'stars';
+  | 'stars'
+  | 'horizon_fill'
+  | 'metallic_sheen'
+  | 'tunnel'
+  | 'trippy';
 
 export interface BackgroundAnimationOption {
   id: BackgroundAnimationId;
@@ -115,4 +136,5 @@ export interface UserSettings {
   soundVolume: number; // 0.0 to 1.0
   notificationsEnabled: boolean;
   backgroundAnimation: BackgroundAnimationId;
+  language?: LanguagePreference;
 }

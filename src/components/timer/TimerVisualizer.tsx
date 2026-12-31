@@ -15,12 +15,14 @@ import {
   Wand2,
   Pin,
   PinOff,
+  PictureInPicture2,
 } from 'lucide-react';
 import { useTimer } from '../../context/TimerContext';
 import { useSettings } from '../../context/SettingsContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { TimerBackgroundAnimation } from './TimerBackgroundAnimation';
 import { BACKGROUND_OPTIONS, getBackgroundLabel } from '../../core/backgrounds';
-import { isTauri, setWindowAlwaysOnTop } from '../../core/desktop';
+import { isTauri, setWindowAlwaysOnTop, toggleMiniTimerWindow } from '../../core/desktop';
 import type { BackgroundAnimationId } from '../../types';
 
 export const TimerVisualizer: React.FC = () => {
@@ -39,6 +41,7 @@ export const TimerVisualizer: React.FC = () => {
   } = useTimer();
 
   const { activeFocusColor, activeBreakColor, settings, toggleSound, updateBackgroundAnimation } = useSettings();
+  const { t } = useI18n();
 
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -163,6 +166,7 @@ export const TimerVisualizer: React.FC = () => {
         animation={activeAnimation}
         isRunning={state.isRunning && !state.isCompleted}
         baseColor={targetBgColor}
+        progress={progress}
       />
 
       {/* Top Header Controls (Animated auto-hide) */}
@@ -176,7 +180,7 @@ export const TimerVisualizer: React.FC = () => {
           className="p-3 rounded-2xl bg-black/25 hover:bg-black/40 backdrop-blur-md transition-all active:scale-95 flex items-center gap-2 text-sm font-semibold border border-white/10"
         >
           <ArrowLeft size={18} />
-          <span>Exit Visualizer</span>
+          <span>{t('exitVisualizer')}</span>
         </button>
 
         <div className="px-5 py-2 rounded-full bg-black/25 backdrop-blur-md text-xs font-bold tracking-wider uppercase border border-white/10">
@@ -238,18 +242,28 @@ export const TimerVisualizer: React.FC = () => {
             {settings.soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
           {inDesktopApp && (
-            <button
-              onClick={toggleAlwaysOnTop}
-              className={`p-3 rounded-2xl backdrop-blur-md transition-all active:scale-95 border ${
-                alwaysOnTop
-                  ? 'bg-white/25 border-white/40 text-white'
-                  : 'bg-black/25 hover:bg-black/40 border-white/10 text-white/90'
-              }`}
-              title={alwaysOnTop ? 'Disable Always on Top' : 'Keep Window Always on Top'}
-              aria-label={alwaysOnTop ? 'Disable Always on Top' : 'Keep Window Always on Top'}
-            >
-              {alwaysOnTop ? <Pin size={18} /> : <PinOff size={18} />}
-            </button>
+            <>
+              <button
+                onClick={() => void toggleMiniTimerWindow()}
+                className="p-3 rounded-2xl bg-black/25 hover:bg-black/40 border border-white/10 text-white/90 backdrop-blur-md transition-all active:scale-95"
+                title="Toggle Floating Mini Timer"
+                aria-label="Toggle Floating Mini Timer"
+              >
+                <PictureInPicture2 size={18} />
+              </button>
+              <button
+                onClick={toggleAlwaysOnTop}
+                className={`p-3 rounded-2xl backdrop-blur-md transition-all active:scale-95 border ${
+                  alwaysOnTop
+                    ? 'bg-white/25 border-white/40 text-white'
+                    : 'bg-black/25 hover:bg-black/40 border-white/10 text-white/90'
+                }`}
+                title={alwaysOnTop ? t('alwaysOnTopOn') : t('alwaysOnTopOff')}
+                aria-label={alwaysOnTop ? t('alwaysOnTopOn') : t('alwaysOnTopOff')}
+              >
+                {alwaysOnTop ? <Pin size={18} /> : <PinOff size={18} />}
+              </button>
+            </>
           )}
           <button
             onClick={toggleFullscreen}
@@ -303,7 +317,7 @@ export const TimerVisualizer: React.FC = () => {
               {formattedTime}
             </span>
             <span className="text-xs font-bold tracking-widest text-white/75 mt-2 uppercase">
-              {state.isRunning ? 'Active Flow' : state.isPaused ? 'Paused' : 'Ready'}
+              {state.isRunning ? t('activeFlow') : state.isPaused ? t('paused') : t('ready')}
             </span>
           </div>
         </div>
@@ -403,7 +417,7 @@ export const TimerVisualizer: React.FC = () => {
           <div className="w-20 h-20 rounded-3xl bg-amber-500/20 text-amber-400 flex items-center justify-center mb-6 neu-flat border border-amber-500/30">
             <Trophy size={42} />
           </div>
-          <h2 className="text-3xl sm:text-4xl font-black mb-3">Routine Complete!</h2>
+          <h2 className="text-3xl sm:text-4xl font-black mb-3">{t('routineComplete')}</h2>
           <p className="text-slate-300 max-w-md text-sm sm:text-base mb-8">
             Outstanding session! You completed all {state.preset.iterations} cycles of{' '}
             <span className="font-bold text-white">{state.preset.name}</span>.
@@ -417,13 +431,13 @@ export const TimerVisualizer: React.FC = () => {
               className="px-8 py-3.5 rounded-2xl bg-white text-slate-950 font-bold hover:bg-slate-100 transition-all flex items-center justify-center gap-2"
             >
               <RotateCcw size={18} />
-              <span>Restart Routine</span>
+              <span>{t('restartRoutine')}</span>
             </button>
             <button
               onClick={closeVisualizer}
               className="px-8 py-3.5 rounded-2xl bg-white/15 text-white font-bold hover:bg-white/25 transition-all"
             >
-              Return to Home
+              {t('returnToHome')}
             </button>
           </div>
         </div>

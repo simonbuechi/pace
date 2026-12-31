@@ -15,11 +15,13 @@ import {
   WifiOff,
   Pin,
   PinOff,
+  PictureInPicture2,
 } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useTimer } from '../../context/TimerContext';
 import { usePwa } from '../../context/PwaContext';
-import { isTauri, setWindowAlwaysOnTop } from '../../core/desktop';
+import { useI18n } from '../../i18n/I18nContext';
+import { isTauri, setWindowAlwaysOnTop, toggleMiniTimerWindow } from '../../core/desktop';
 
 export type NavTab = 'quick' | 'routines' | 'settings';
 
@@ -33,6 +35,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
   const { state, currentPhase, formattedTime, openVisualizer, pause, resume, toggleFullscreen } =
     useTimer();
   const { canInstall, isOnline, promptInstall } = usePwa();
+  const { t } = useI18n();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [alwaysOnTop, setAlwaysOnTop] = useState(false);
@@ -60,9 +63,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
   };
 
   const navItems: { id: NavTab; label: string; shortcut: string; icon: React.ElementType }[] = [
-    { id: 'quick', label: 'Quick Start', shortcut: '1', icon: Zap },
-    { id: 'routines', label: 'Routines', shortcut: '2', icon: Layers },
-    { id: 'settings', label: 'Settings', shortcut: '3', icon: SettingsIcon },
+    { id: 'quick', label: t('navQuickStart'), shortcut: '1', icon: Zap },
+    { id: 'routines', label: t('navRoutines'), shortcut: '2', icon: Layers },
+    { id: 'settings', label: t('navSettings'), shortcut: '3', icon: SettingsIcon },
   ];
 
   const isTimerActive = (state.isRunning || state.isPaused) && !state.isCompleted;
@@ -152,7 +155,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
                 title="Running offline — all routines and timer features remain available"
               >
                 <WifiOff size={14} />
-                <span className="hidden sm:inline">Offline</span>
+                <span className="hidden sm:inline">{t('offline')}</span>
               </div>
             )}
 
@@ -165,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
                 title="Install Pace Amigo as an app"
               >
                 <Download size={14} />
-                <span className="hidden sm:inline">Install</span>
+                <span className="hidden sm:inline">{t('install')}</span>
               </button>
             )}
 
@@ -187,21 +190,32 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onTabChange }) => {
               {isDark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
 
-            {/* Always-on-Top Toggle (Tauri desktop app only) */}
+            {/* Always-on-Top & Mini Timer Toggles (Tauri desktop app only) */}
             {inDesktopApp && (
-              <button
-                type="button"
-                onClick={toggleAlwaysOnTop}
-                className={`p-2.5 rounded-xl transition-colors ${
-                  alwaysOnTop
-                    ? 'bg-gradient-to-r from-[#9123A6]/15 to-[#D7195F]/15 text-[#9123A6] dark:text-[#e879f9]'
-                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-                title={alwaysOnTop ? 'Disable Always on Top' : 'Keep Window Always on Top'}
-                aria-label={alwaysOnTop ? 'Disable Always on Top' : 'Keep Window Always on Top'}
-              >
-                {alwaysOnTop ? <Pin size={18} /> : <PinOff size={18} />}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => void toggleMiniTimerWindow()}
+                  className="p-2.5 rounded-xl text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  title="Toggle Floating Mini Timer"
+                  aria-label="Toggle Floating Mini Timer"
+                >
+                  <PictureInPicture2 size={18} />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleAlwaysOnTop}
+                  className={`p-2.5 rounded-xl transition-colors ${
+                    alwaysOnTop
+                      ? 'bg-gradient-to-r from-[#9123A6]/15 to-[#D7195F]/15 text-[#9123A6] dark:text-[#e879f9]'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                  title={alwaysOnTop ? t('alwaysOnTopOn') : t('alwaysOnTopOff')}
+                  aria-label={alwaysOnTop ? t('alwaysOnTopOn') : t('alwaysOnTopOff')}
+                >
+                  {alwaysOnTop ? <Pin size={18} /> : <PinOff size={18} />}
+                </button>
+              </>
             )}
 
             {/* Fullscreen Toggle */}

@@ -90,4 +90,31 @@ describe('StorageService', () => {
     StorageService.deleteRoutineLog('log_2');
     expect(StorageService.getRoutineLogs()).toHaveLength(0);
   });
+
+  it('includes Quick test preset in default library presets', () => {
+    const quickTest = DEFAULT_PRESETS.find((p) => p.id === 'default_quick_test');
+    expect(quickTest).toBeDefined();
+    expect(quickTest?.iterations).toBe(2);
+    expect(quickTest?.phases[0].durationInSeconds).toBe(20);
+    expect(quickTest?.phases[1].durationInSeconds).toBe(10);
+  });
+
+  it('persists and clamps Quick Start draft values', () => {
+    StorageService.saveQuickStart({
+      focusMinutes: 5,
+      focusSeconds: 30,
+      breakMinutes: 1,
+      breakSeconds: 15,
+      iterations: 6,
+    });
+
+    const loaded = StorageService.getQuickStart();
+    expect(loaded).toEqual({
+      focusMinutes: 5,
+      focusSeconds: 30,
+      breakMinutes: 1,
+      breakSeconds: 15,
+      iterations: 6,
+    });
+  });
 });

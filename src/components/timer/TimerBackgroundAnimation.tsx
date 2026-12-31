@@ -6,12 +6,14 @@ interface TimerBackgroundAnimationProps {
   animation: BackgroundAnimationId;
   isRunning: boolean;
   baseColor: string;
+  progress?: number;
 }
 
 export const TimerBackgroundAnimation: React.FC<TimerBackgroundAnimationProps> = ({
   animation,
   isRunning,
   baseColor,
+  progress = 0,
 }) => {
   if (animation === 'none') {
     return null;
@@ -60,6 +62,7 @@ export const TimerBackgroundAnimation: React.FC<TimerBackgroundAnimationProps> =
         animation={animation}
         isRunning={isRunning}
         baseColor={baseColor}
+        progress={progress}
       />
     </div>
   );

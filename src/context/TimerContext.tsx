@@ -9,8 +9,14 @@ import { notificationController } from '../core/notifications';
 import { wakeLockController } from '../core/wakeLock';
 import { appBadgeController } from '../core/appBadge';
 import {
+  emitMiniTimerState,
+  listenMiniTimerAction,
+  listenTrayLaunchPreset,
+  listenTrayToggleMute,
   listenTrayToggleTimer,
+  showMainFromMini,
   updateTaskbarProgress,
+  updateTrayPresets,
   updateTrayState,
 } from '../core/desktop';
 
@@ -35,8 +41,8 @@ interface TimerContextType {
 const TimerContext = createContext<TimerContextType | null>(null);
 
 export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { settings, activeFocusColor, activeBreakColor } = useSettings();
-  const { addRoutineLog } = usePresets();
+  const { settings, activeFocusColor, activeBreakColor, toggleSound } = useSettings();
+  const { presets, addRoutineLog } = usePresets();
 
   const [state, setState] = useState<TimerState>(() => {
     const initialPreset = DEFAULT_PRESETS[0];
@@ -61,6 +67,9 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const lastCountdownBeepKeyRef = useRef<string | null>(null);
   const advancePhaseRef = useRef<() => void>(() => {});
   const trayToggleRef = useRef<() => void>(() => {});
+  const trayLaunchRef = useRef<(presetId: string) => void>(() => {});
+  const trayMuteRef = useRef<() => void>(() => {});
+  const miniActionRef = useRef<(action: 'toggle' | 'skip' | 'expand') => void>(() => {});
   const remainingSecondsRef = useRef<number>(state.remainingSeconds);
 
   useEffect(() => {
@@ -158,8 +167,22 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, []);
 
-  // Sync native Windows taskbar progress bar & system tray state (Tauri desktop app)
+  // Sync native Windows taskbar progress bar, dynamic tray icon, and floating Mini Timer
   useEffect(() => {
+    const phaseColor =
+      currentPhase.color ||
+      (currentPhase.type === 'focus'
+        ? state.preset.focusColor || activeFocusColor
+        : state.preset.breakColor || activeBreakColor);
+
+    const trayColor = state.isCompleted
+      ? '#475569'
+      : state.isPaused
+      ? '#F59E0B'
+      : state.isRunning
+      ? phaseColor
+      : '#9123A6';
+
     void updateTaskbarProgress({
       isRunning: state.isRunning,
       isPaused: state.isPaused,
@@ -178,28 +201,69 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     void updateTrayState({
       isRunning: state.isRunning && !state.isCompleted,
       isPaused: state.isPaused && !state.isCompleted,
+      isMuted: !settings.soundEnabled,
       tooltip,
+      colorHex: trayColor,
+      progress,
+    });
+
+    void emitMiniTimerState({
+      formattedTime,
+      phaseName: currentPhase.name,
+      presetName: state.preset.name,
+      isRunning: state.isRunning,
+      isPaused: state.isPaused,
+      isCompleted: state.isCompleted,
+      progress,
+      color: phaseColor,
     });
   }, [
     state.isRunning,
     state.isPaused,
     state.isCompleted,
     state.preset.name,
+    state.preset.focusColor,
+    state.preset.breakColor,
     progress,
     formattedTime,
     currentPhase.name,
+    currentPhase.color,
+    currentPhase.type,
+    activeFocusColor,
+    activeBreakColor,
+    settings.soundEnabled,
   ]);
 
-  // Listen for system tray Pause / Resume / Start clicks
+  // Keep the system tray "Quick Launch" submenu synced with available routines
   useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    void listenTrayToggleTimer(() => {
-      trayToggleRef.current();
-    }).then((fn) => {
-      unlisten = fn;
+    void updateTrayPresets(presets.map((p) => ({ id: p.id, name: p.name })));
+  }, [presets]);
+
+  // Listen for system tray & floating Mini Timer events
+  useEffect(() => {
+    let unlistenToggle: (() => void) | undefined;
+    let unlistenLaunch: (() => void) | undefined;
+    let unlistenMute: (() => void) | undefined;
+    let unlistenMini: (() => void) | undefined;
+
+    void listenTrayToggleTimer(() => trayToggleRef.current()).then((fn) => {
+      unlistenToggle = fn;
     });
+    void listenTrayLaunchPreset((id) => trayLaunchRef.current(id)).then((fn) => {
+      unlistenLaunch = fn;
+    });
+    void listenTrayToggleMute(() => trayMuteRef.current()).then((fn) => {
+      unlistenMute = fn;
+    });
+    void listenMiniTimerAction((action) => miniActionRef.current(action)).then((fn) => {
+      unlistenMini = fn;
+    });
+
     return () => {
-      unlisten?.();
+      unlistenToggle?.();
+      unlistenLaunch?.();
+      unlistenMute?.();
+      unlistenMini?.();
     };
   }, []);
 
@@ -396,11 +460,7 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {}
 
     if (settings.soundEnabled) {
-      audioController.playSound(
-        state.preset.breakSoundId ?? settings.breakSoundId,
-        settings.soundVolume,
-        state.preset.breakSoundRepeat ?? settings.breakSoundRepeat
-      );
+      audioController.playCompletionSound(settings.soundVolume);
     }
     if (settings.notificationsEnabled) {
       notificationController.show('Routine Completed! 🎉', {
@@ -558,6 +618,26 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     trayToggleRef.current = () => {
       if (state.isRunning) pause();
       else start();
+    };
+    trayLaunchRef.current = (presetId: string) => {
+      const target = presets.find((p) => p.id === presetId);
+      if (target) {
+        loadPreset(target, true);
+        void showMainFromMini();
+      }
+    };
+    trayMuteRef.current = () => {
+      toggleSound(!settings.soundEnabled);
+    };
+    miniActionRef.current = (action) => {
+      if (action === 'toggle') {
+        if (state.isRunning) pause();
+        else start();
+      } else if (action === 'skip') {
+        skipNext();
+      } else if (action === 'expand') {
+        void showMainFromMini();
+      }
     };
   });
 
